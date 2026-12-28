@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="PRODOSE CPB" />
+  <meta name="theme-color" content="#0b7a75" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230b7a75'/%3E%3Ctext x='90' y='122' font-family='Arial,sans-serif' font-size='104' font-weight='700' fill='%23ffffff' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230b7a75'/%3E%3Ctext x='90' y='122' font-family='Arial,sans-serif' font-size='104' font-weight='700' fill='%23ffffff' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E" />
   <title>PRODOSE CPB — Heparin &amp; Protamine Dosing (Standalone)</title>
   <meta name="description" content="Self-contained single-file cardiopulmonary bypass heparin clearance and 1:1 protamine dosing calculator using the strict iterative PRODOSE 2-compartment model, with direct Google Spreadsheet sync." />
   <style>
@@ -51,7 +57,22 @@ body {
   font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.5;
+  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+}
+
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+button,
+a,
+input,
+select,
+summary {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .hidden {
@@ -88,8 +109,10 @@ body {
   position: sticky;
   top: 0;
   z-index: 30;
+  padding-top: env(safe-area-inset-top);
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
 }
 
@@ -1117,10 +1140,78 @@ select:focus {
   gap: 6px;
 }
 
-/* Tables */
+.time-input-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.time-input-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Tables & Mobile Dose Cards */
 .table-wrap {
   width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.dose-cards-mobile {
+  display: none;
+}
+
+.dose-card {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dose-card.future-row {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+}
+
+.dose-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dose-card-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--surface-alt);
+  font-size: 12px;
+}
+
+.dose-card-metric-label {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.dose-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Mobile Sticky Readout Bar */
+.mobile-sticky-bar {
+  display: none;
 }
 
 table {
@@ -1346,14 +1437,46 @@ tbody tr.future-row {
   }
 }
 
+@media (max-width: 768px) {
+  input[type="text"],
+  input[type="number"],
+  input[type="search"],
+  input[type="password"],
+  input[type="datetime-local"],
+  select,
+  textarea {
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  input[type="datetime-local"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
 @media (max-width: 640px) {
   .container {
-    padding: 14px 12px 40px;
+    padding: 12px 12px 40px;
+  }
+
+  .in-case-view .container {
+    padding-bottom: calc(104px + env(safe-area-inset-bottom));
   }
 
   .topbar-inner {
     padding: 8px 12px;
     gap: 6px;
+  }
+
+  .in-case-view .brand {
+    display: none;
+  }
+
+  .sync-badge {
+    padding: 5px 8px;
   }
 
   .brand-sub,
@@ -1366,8 +1489,26 @@ tbody tr.future-row {
   }
 
   .user-btn {
-    max-width: 120px;
-    padding: 5px 9px;
+    max-width: 118px;
+    padding: 6px 10px;
+    min-height: 36px;
+  }
+
+  .btn {
+    min-height: 44px;
+  }
+
+  .btn-sm {
+    min-height: 38px;
+  }
+
+  .seg-btn {
+    min-height: 36px;
+  }
+
+  .role-card {
+    min-height: 76px;
+    padding: 16px;
   }
 
   .role-grid,
@@ -1376,16 +1517,32 @@ tbody tr.future-row {
     grid-template-columns: 1fr;
   }
 
-  .hero-panel {
-    grid-template-columns: 1fr;
+  .case-header {
+    padding: 12px 14px;
+    gap: 10px;
   }
 
-  .hero-metrics {
+  .hero-panel {
     grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .hero-card {
+    padding: 14px 12px;
   }
 
   .hero-value {
-    font-size: 30px;
+    font-size: 26px;
+  }
+
+  .hero-unit {
+    font-size: 14px;
+  }
+
+  .hero-metrics {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr 1fr;
+    padding: 12px;
   }
 
   .case-row {
@@ -1403,8 +1560,35 @@ tbody tr.future-row {
     text-align: left;
   }
 
+  .quick-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+
+  .quick-actions .btn {
+    padding: 6px 6px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.2;
+    min-height: 44px;
+    font-size: 12px;
+  }
+
   .dose-form {
     grid-template-columns: 1fr;
+    padding: 12px;
+  }
+
+  .dose-table-desktop {
+    display: none;
+  }
+
+  .dose-cards-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
 
   .search-input {
@@ -1430,6 +1614,93 @@ tbody tr.future-row {
 
   .input-row {
     flex-direction: column;
+  }
+
+  .mobile-sticky-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border-strong);
+    box-shadow: 0 -4px 16px rgba(15, 35, 51, 0.08);
+  }
+
+  .mobile-sticky-metrics {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .mobile-sticky-item {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+    min-width: 0;
+  }
+
+  .mobile-sticky-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+
+  .mobile-sticky-round {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink-muted);
+  }
+
+  .mobile-sticky-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .in-case-view .toast {
+    bottom: calc(86px + env(safe-area-inset-bottom));
+  }
+
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal-card,
+  .modal-wide {
+    max-width: 100%;
+    border-radius: 18px 18px 0 0;
+    padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+    max-height: 88vh;
+  }
+}
+
+@media (max-width: 420px) {
+  .sync-badge #syncText {
+    display: none;
+  }
+
+  .sync-badge {
+    padding: 7px;
+  }
+
+  .mobile-sticky-metrics {
+    gap: 10px;
+  }
+
+  .mobile-sticky-item strong {
+    font-size: 13px;
   }
 }
   </style>
@@ -1708,12 +1979,12 @@ tbody tr.future-row {
             </div>
             <div class="field">
               <label for="heightInput">Height (cm)</label>
-              <input id="heightInput" type="number" min="50" max="250" step="0.5" />
+              <input id="heightInput" type="number" min="50" max="250" step="0.5" inputmode="decimal" />
               <span id="heightInchesHint" class="field-hint mono"></span>
             </div>
             <div class="field">
               <label for="weightInput">Total Weight (kg)</label>
-              <input id="weightInput" type="number" min="10" max="250" step="0.5" />
+              <input id="weightInput" type="number" min="10" max="250" step="0.5" inputmode="decimal" />
               <span id="suggestedDoseHint" class="field-hint mono"></span>
             </div>
           </div>
@@ -1746,7 +2017,7 @@ tbody tr.future-row {
       </div>
 
       <!-- Heparin Administration Log -->
-      <div class="card">
+      <div class="card" id="doseSectionCard">
         <div class="card-header wrap-gap">
           <h2>Heparin Administration Log</h2>
           <div class="quick-actions">
@@ -1767,11 +2038,14 @@ tbody tr.future-row {
           </div>
           <div class="field">
             <label for="doseIuInput">Dose (IU)</label>
-            <input id="doseIuInput" type="number" min="1" max="200000" step="100" placeholder="5000" required />
+            <input id="doseIuInput" type="number" min="1" max="200000" step="100" inputmode="numeric" placeholder="5000" required />
           </div>
           <div class="field">
             <label for="doseTimeInput">Time Given</label>
-            <input id="doseTimeInput" type="datetime-local" required />
+            <div class="time-input-row">
+              <input id="doseTimeInput" type="datetime-local" required />
+              <button id="doseTimeNowBtn" class="btn btn-secondary btn-sm" type="button" title="Set time to now">Now</button>
+            </div>
           </div>
           <div class="field">
             <label for="doseNoteInput">Note (optional)</label>
@@ -1803,6 +2077,24 @@ tbody tr.future-row {
       </details>
     </section>
   </main>
+
+  <!-- Mobile Sticky Readout & Quick Action Bar -->
+  <div id="mobileStickyBar" class="mobile-sticky-bar hidden" aria-label="Live heparin and protamine readout">
+    <div class="mobile-sticky-metrics">
+      <div class="mobile-sticky-item">
+        <span class="mobile-sticky-label">Heparin</span>
+        <strong id="mobileHeroHeparin" class="mono text-teal">0 IU</strong>
+      </div>
+      <div class="mobile-sticky-item">
+        <span class="mobile-sticky-label">Protamine 1:1</span>
+        <strong class="mono text-cobalt"><span id="mobileHeroProtamine">0.0 mg</span> <span id="mobileHeroRounded" class="mobile-sticky-round">(0)</span></strong>
+      </div>
+    </div>
+    <div class="mobile-sticky-actions">
+      <button id="mobileQuickReloadBtn" class="btn btn-secondary btn-sm" type="button" aria-label="Reload data">&#8635;</button>
+      <button id="mobileJumpDoseBtn" class="btn btn-primary btn-sm" type="button">+ Dose</button>
+    </div>
+  </div>
 
   <!-- Google Sheet Sync Modal -->
   <div id="syncModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
@@ -3071,6 +3363,7 @@ function doPost(e) {
         $('sheetSyncBtn').classList.toggle('hidden', !loggedIn);
         $('switchUserBtn').classList.toggle('hidden', !loggedIn);
         $('backBtn').classList.toggle('hidden', !loggedIn || !state.currentCaseId);
+        document.body.classList.toggle('in-case-view', loggedIn && Boolean(state.currentCaseId));
         if (loggedIn) {
           $('userLabel').textContent = `${state.user.name} · ${state.user.role} (Switch)`;
         }
@@ -3081,6 +3374,7 @@ function doPost(e) {
         $('loginView').classList.remove('hidden');
         $('lobbyView').classList.add('hidden');
         $('caseView').classList.add('hidden');
+        $('mobileStickyBar').classList.add('hidden');
         document.querySelectorAll('.role-card').forEach((card) => {
           const isSel = card.getAttribute('data-role') === state.selectedLoginRole;
           card.classList.toggle('selected', isSel);
@@ -3293,6 +3587,7 @@ function doPost(e) {
         $('loginView').classList.add('hidden');
         $('lobbyView').classList.remove('hidden');
         $('caseView').classList.add('hidden');
+        $('mobileStickyBar').classList.add('hidden');
         renderPumpPrompt();
         renderCasesList();
       }
@@ -3452,23 +3747,60 @@ function doPost(e) {
             })
             .join('');
 
+          const cards = doses
+            .map((d) => {
+              const step = stepById.get(d.id);
+              const isFuture = futureIds.has(d.id);
+              const dtText = step ? `${formatNum(step.dtMin, 1)}m` : 'After';
+              const thText = step ? `${formatNum(step.tHalfMin, 1)}m` : '—';
+              const remText = step ? `${formatNum(Math.round(step.cEnd))} IU` : 'Excluded';
+
+              return `
+                <article class="dose-card ${isFuture ? 'future-row' : ''}">
+                  <div class="dose-card-top">
+                    <div>
+                      <span class="dose-type-tag tag-${escapeHtml(d.doseType)}">${escapeHtml(doseTypeLabel(d.doseType))}</span>
+                      <strong class="mono" style="margin-left:6px">${formatNum(Math.round(d.doseIu))} IU</strong>
+                    </div>
+                    <span class="mono small muted">${escapeHtml(formatShortDateTime(d.administeredAt))}</span>
+                  </div>
+                  <div class="dose-card-metrics mono">
+                    <div><span class="dose-card-metric-label">&Delta;t</span><strong>${dtText}</strong></div>
+                    <div><span class="dose-card-metric-label">t<sub>&frac12;</sub></span><strong>${thText}</strong></div>
+                    <div><span class="dose-card-metric-label">End</span><strong>${remText}</strong></div>
+                  </div>
+                  <div class="dose-card-foot">
+                    <div class="small muted">${escapeHtml(formatAuthor(d.recordedByName, d.recordedByRole))}${d.note ? ` &middot; <span>${escapeHtml(d.note)}</span>` : ''}</div>
+                    <div class="row-actions">
+                      <button class="btn btn-ghost btn-sm" type="button" data-edit-dose="${escapeHtml(d.id)}">Edit</button>
+                      <button class="btn btn-danger-outline btn-sm" type="button" data-del-dose="${escapeHtml(d.id)}">Delete</button>
+                    </div>
+                  </div>
+                </article>
+              `;
+            })
+            .join('');
+
           wrap.innerHTML = `
-            <table>
-              <thead>
-                <tr>
-                  <th>Time Given</th>
-                  <th>Type</th>
-                  <th class="num-col">Dose</th>
-                  <th class="num-col">Interval (&Delta;t)</th>
-                  <th class="num-col">C<sub>0</sub> After</th>
-                  <th class="num-col">t<sub>&frac12;</sub></th>
-                  <th class="num-col">End Heparin</th>
-                  <th>Recorded By / Note</th>
-                  <th class="num-col">Actions</th>
-                </tr>
-              </thead>
-              <tbody>${rows}</tbody>
-            </table>
+            <div class="dose-table-desktop">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Time Given</th>
+                    <th>Type</th>
+                    <th class="num-col">Dose</th>
+                    <th class="num-col">Interval (&Delta;t)</th>
+                    <th class="num-col">C<sub>0</sub> After</th>
+                    <th class="num-col">t<sub>&frac12;</sub></th>
+                    <th class="num-col">End Heparin</th>
+                    <th>Recorded By / Note</th>
+                    <th class="num-col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+            <div class="dose-cards-mobile">${cards}</div>
           `;
 
           wrap.querySelectorAll('[data-edit-dose]').forEach((btn) => {
@@ -3539,6 +3871,9 @@ function doPost(e) {
 
         $('heroProtamineVal').textContent = formatNum(calc.protamineMg, 1);
         $('heroProtamineRounded').textContent = `${formatNum(calc.protamineRounded10Mg)} mg`;
+        $('mobileHeroHeparin').textContent = `${formatNum(Math.round(calc.residualHeparinIu))} IU`;
+        $('mobileHeroProtamine').textContent = `${formatNum(calc.protamineMg, 1)} mg`;
+        $('mobileHeroRounded').textContent = `(${formatNum(calc.protamineRounded10Mg)})`;
 
         $('statInitialIu').textContent = `${formatNum(Math.round(calc.initialHeparinIu))} IU`;
         $('statTotalIu').textContent = `${formatNum(Math.round(calc.totalHeparinIu))} IU`;
@@ -3575,6 +3910,7 @@ function doPost(e) {
         $('loginView').classList.add('hidden');
         $('lobbyView').classList.add('hidden');
         $('caseView').classList.remove('hidden');
+        $('mobileStickyBar').classList.remove('hidden');
 
         $('casePumpTitle').textContent = `Pump #${c.pumpNumber}`;
         $('caseRemarkBadge').textContent = getRemark(c);
@@ -4005,6 +4341,15 @@ function doPost(e) {
         $('backBtn').onclick = navigateToLobby;
         $('reloadBtn').onclick = () => reloadData({ silent: false });
         $('sheetSyncBtn').onclick = openSyncModal;
+        $('mobileQuickReloadBtn').onclick = () => reloadData({ silent: false });
+        $('mobileJumpDoseBtn').onclick = () => {
+          const card = $('doseSectionCard');
+          if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          setTimeout(() => $('doseIuInput').focus(), 250);
+        };
+        $('doseTimeNowBtn').onclick = () => {
+          $('doseTimeInput').value = formatDateTimeLocal(Date.now());
+        };
 
         // Pump Number Check (0-1000)
         $('pumpCheckForm').addEventListener('submit', (e) => {

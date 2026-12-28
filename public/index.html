@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="PRODOSE CPB" />
+  <meta name="theme-color" content="#0b7a75" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230b7a75'/%3E%3Ctext x='90' y='122' font-family='Arial,sans-serif' font-size='104' font-weight='700' fill='%23ffffff' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230b7a75'/%3E%3Ctext x='90' y='122' font-family='Arial,sans-serif' font-size='104' font-weight='700' fill='%23ffffff' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E" />
   <title>PRODOSE CPB — Heparin &amp; Protamine Dosing</title>
   <meta name="description" content="Real-time cross-device cardiopulmonary bypass heparin clearance and 1:1 protamine dosing calculator using the strict iterative PRODOSE 2-compartment model." />
   <link rel="stylesheet" href="/styles.css" />
@@ -281,12 +287,12 @@
             </div>
             <div class="field">
               <label for="heightInput">Height (cm)</label>
-              <input id="heightInput" type="number" min="50" max="250" step="0.5" />
+              <input id="heightInput" type="number" min="50" max="250" step="0.5" inputmode="decimal" />
               <span id="heightInchesHint" class="field-hint mono"></span>
             </div>
             <div class="field">
               <label for="weightInput">Total Weight (kg)</label>
-              <input id="weightInput" type="number" min="10" max="250" step="0.5" />
+              <input id="weightInput" type="number" min="10" max="250" step="0.5" inputmode="decimal" />
               <span id="suggestedDoseHint" class="field-hint mono"></span>
             </div>
           </div>
@@ -319,7 +325,7 @@
       </div>
 
       <!-- Heparin Administration Log -->
-      <div class="card">
+      <div class="card" id="doseSectionCard">
         <div class="card-header wrap-gap">
           <h2>Heparin Administration Log</h2>
           <div class="quick-actions">
@@ -340,11 +346,14 @@
           </div>
           <div class="field">
             <label for="doseIuInput">Dose (IU)</label>
-            <input id="doseIuInput" type="number" min="1" max="200000" step="100" placeholder="5000" required />
+            <input id="doseIuInput" type="number" min="1" max="200000" step="100" inputmode="numeric" placeholder="5000" required />
           </div>
           <div class="field">
             <label for="doseTimeInput">Time Given</label>
-            <input id="doseTimeInput" type="datetime-local" required />
+            <div class="time-input-row">
+              <input id="doseTimeInput" type="datetime-local" required />
+              <button id="doseTimeNowBtn" class="btn btn-secondary btn-sm" type="button" title="Set time to now">Now</button>
+            </div>
           </div>
           <div class="field">
             <label for="doseNoteInput">Note (optional)</label>
@@ -376,6 +385,24 @@
       </details>
     </section>
   </main>
+
+  <!-- Mobile Sticky Readout & Quick Action Bar -->
+  <div id="mobileStickyBar" class="mobile-sticky-bar hidden" aria-label="Live heparin and protamine readout">
+    <div class="mobile-sticky-metrics">
+      <div class="mobile-sticky-item">
+        <span class="mobile-sticky-label">Heparin</span>
+        <strong id="mobileHeroHeparin" class="mono text-teal">0 IU</strong>
+      </div>
+      <div class="mobile-sticky-item">
+        <span class="mobile-sticky-label">Protamine 1:1</span>
+        <strong class="mono text-cobalt"><span id="mobileHeroProtamine">0.0 mg</span> <span id="mobileHeroRounded" class="mobile-sticky-round">(0)</span></strong>
+      </div>
+    </div>
+    <div class="mobile-sticky-actions">
+      <button id="mobileQuickReloadBtn" class="btn btn-secondary btn-sm" type="button" aria-label="Reload data">&#8635;</button>
+      <button id="mobileJumpDoseBtn" class="btn btn-primary btn-sm" type="button">+ Dose</button>
+    </div>
+  </div>
 
   <!-- Google Sheet Sync Modal -->
   <div id="syncModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
