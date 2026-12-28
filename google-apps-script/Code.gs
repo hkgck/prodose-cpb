@@ -4,18 +4,25 @@
  * Setup:
  * 1. Create a Google Sheet on your Google Drive (e.g., "PRODOSE CPB Cases").
  * 2. Open Extensions -> Apps Script, replace Code.gs with this entire file, and Save.
- * 3. (Optional) Set TEAM_PASSCODE below to restrict access to your team.
- * 4. Click Deploy -> New deployment -> Web app:
+ * 3. TEAM_PASSCODE defaults to your department team passcode (update below if desired).
+ * 4. Click Deploy -> New deployment -> Web app (or Manage deployments -> Edit -> New version -> Deploy):
  *    - Execute as: Me
  *    - Who has access: Anyone
  * 5. Copy the Web App URL (https://script.google.com/macros/s/.../exec)
- *    and paste it into the PRODOSE CPB app's "Sheet Sync" settings modal.
+ *    and select/add it inside the PRODOSE CPB app's "Sheet Sync" modal.
+ *
+ * Privacy / Obfuscation:
+ * - Every data cell written to the sheet is transformed with a reversible +1 alphanumeric
+ *   shift cipher (0->1..9->0, a->b..z->a, A->B..Z->A) prefixed with '~' and stored as
+ *   plain text ('@') so raw sheet viewers cannot read values directly.
+ * - Legacy unencrypted rows (without a leading '~') are still read cleanly.
  *
  * Note: Clients POST JSON with Content-Type: text/plain;charset=utf-8 to avoid
  * cross-origin CORS preflight failures against Google Apps Script web apps.
  */
 
-const TEAM_PASSCODE = '';
+const TEAM_PASSCODE = 'pwhcardiac';
+const SHEET_CIPHER_PREFIX = '~';
 
 const CASES_SHEET = 'Cases';
 const DOSES_SHEET = 'Doses';
@@ -45,6 +52,15 @@ const CASE_HEADERS = [
   'crossClampMin',
   'circArrestMin',
   'acpMin',
+  'baselineActSec',
+  'protamineStartedAt',
+  'protamineSnapshotHeparinIu',
+  'protamineSnapshotMg',
+  'protamineSnapshotRounded10Mg',
+  'protamineStartedByName',
+  'protamineStartedByRole',
+  'postProtamineActSec',
+  'postProtamineActAt',
 ];
 
 const DOSE_HEADERS = [
@@ -60,7 +76,53 @@ const DOSE_HEADERS = [
   'recordedByRole',
   'createdAt',
   'updatedAt',
+  'preActSec',
+  'postActSec',
+  'postActAt',
 ];
+
+function shiftAlnum(input, delta) {
+  const s = String(input === null || input === undefined ? '' : input);
+  let out = '';
+  for (let i = 0; i < s.length; i += 1) {
+    const c = s.charCodeAt(i);
+    if (c >= 48 && c <= 57) {
+      out += String.fromCharCode(48 + (((c - 48 + delta) % 10) + 10) % 10);
+    } else if (c >= 65 && c <= 90) {
+      out += String.fromCharCode(65 + (((c - 65 + delta) % 26) + 26) % 26);
+    } else if (c >= 97 && c <= 122) {
+      out += String.fromCharCode(97 + (((c - 97 + delta) % 26) + 26) % 26);
+    } else {
+      out += s[i];
+    }
+  }
+  return out;
+}
+
+function encodeSheetCell(value) {
+  if (value === null || value === undefined || value === '') return '';
+  return SHEET_CIPHER_PREFIX + shiftAlnum(String(value), 1);
+}
+
+function decodeSheetCell(value) {
+  if (value === null || value === undefined || value === '') return '';
+  if (value instanceof Date) return value.toISOString();
+  const s = String(value);
+  if (s.indexOf(SHEET_CIPHER_PREFIX) === 0) {
+    return shiftAlnum(s.slice(SHEET_CIPHER_PREFIX.length), -1);
+  }
+  return s;
+}
+
+function encodeRow(rowValues) {
+  return rowValues.map((v) => encodeSheetCell(v));
+}
+
+function toNullableNum(val) {
+  if (val === '' || val === null || val === undefined) return null;
+  const n = Number(val);
+  return isFinite(n) ? n : null;
+}
 
 function jsonOutput(payload) {
   return ContentService.createTextOutput(JSON.stringify(payload)).setMimeType(
@@ -101,13 +163,7 @@ function readRowsAsObjects(sheet, headers) {
     if (!raw[0]) continue;
     const obj = {};
     for (let j = 0; j < headers.length; j += 1) {
-      const key = headers[j];
-      const val = raw[j];
-      if (val instanceof Date) {
-        obj[key] = val.toISOString();
-      } else {
-        obj[key] = val;
-      }
+      obj[headers[j]] = decodeSheetCell(raw[j]);
     }
     rows.push({ rowNumber: i + 2, data: obj });
   }
@@ -132,6 +188,9 @@ function readAllCases(ss) {
       doseIu: Number(d.doseIu) || 0,
       administeredAt: String(d.administeredAt || ''),
       note: String(d.note || ''),
+      preActSec: toNullableNum(d.preActSec),
+      postActSec: toNullableNum(d.postActSec),
+      postActAt: d.postActAt ? String(d.postActAt) : null,
       recordedByName: String(d.recordedByName || ''),
       recordedByRole: String(d.recordedByRole || ''),
       createdAt: String(d.createdAt || ''),
@@ -156,7 +215,7 @@ function readAllCases(ss) {
     }
     return {
       id: cid,
-      pumpNumber: Number(c.pumpNumber) || 0,
+      pumpNumber: String(c.pumpNumber || ''),
       pumpRemark: String(c.pumpRemark || ''),
       status: String(c.status || 'active'),
       caseStartTime: String(c.caseStartTime || ''),
@@ -165,32 +224,28 @@ function readAllCases(ss) {
       sex: String(c.sex || 'male'),
       heightCm: Number(c.heightCm) || 170,
       tbwKg: Number(c.tbwKg) || 75,
-      ibwKg: c.ibwKg === '' || c.ibwKg === null ? null : Number(c.ibwKg),
-      effectiveWeightKg:
-        c.effectiveWeightKg === '' || c.effectiveWeightKg === null
-          ? null
-          : Number(c.effectiveWeightKg),
-      bsaM2: c.bsaM2 === '' || c.bsaM2 === null || c.bsaM2 === undefined ? null : Number(c.bsaM2),
+      ibwKg: toNullableNum(c.ibwKg),
+      effectiveWeightKg: toNullableNum(c.effectiveWeightKg),
+      bsaM2: toNullableNum(c.bsaM2),
       residualHeparinIu:
         c.residualHeparinIu === '' || c.residualHeparinIu === null
           ? 0
-          : Number(c.residualHeparinIu),
+          : Number(c.residualHeparinIu) || 0,
       protamineMg:
-        c.protamineMg === '' || c.protamineMg === null ? 0 : Number(c.protamineMg),
-      bypassMin:
-        c.bypassMin === '' || c.bypassMin === null || c.bypassMin === undefined
-          ? null
-          : Number(c.bypassMin),
-      crossClampMin:
-        c.crossClampMin === '' || c.crossClampMin === null || c.crossClampMin === undefined
-          ? null
-          : Number(c.crossClampMin),
-      circArrestMin:
-        c.circArrestMin === '' || c.circArrestMin === null || c.circArrestMin === undefined
-          ? null
-          : Number(c.circArrestMin),
-      acpMin:
-        c.acpMin === '' || c.acpMin === null || c.acpMin === undefined ? null : Number(c.acpMin),
+        c.protamineMg === '' || c.protamineMg === null ? 0 : Number(c.protamineMg) || 0,
+      bypassMin: toNullableNum(c.bypassMin),
+      crossClampMin: toNullableNum(c.crossClampMin),
+      circArrestMin: toNullableNum(c.circArrestMin),
+      acpMin: toNullableNum(c.acpMin),
+      baselineActSec: toNullableNum(c.baselineActSec),
+      protamineStartedAt: c.protamineStartedAt ? String(c.protamineStartedAt) : null,
+      protamineSnapshotHeparinIu: toNullableNum(c.protamineSnapshotHeparinIu),
+      protamineSnapshotMg: toNullableNum(c.protamineSnapshotMg),
+      protamineSnapshotRounded10Mg: toNullableNum(c.protamineSnapshotRounded10Mg),
+      protamineStartedByName: String(c.protamineStartedByName || ''),
+      protamineStartedByRole: String(c.protamineStartedByRole || ''),
+      postProtamineActSec: toNullableNum(c.postProtamineActSec),
+      postProtamineActAt: c.postProtamineActAt ? String(c.postProtamineActAt) : null,
       createdByName: String(c.createdByName || ''),
       createdByRole: String(c.createdByRole || ''),
       doses,
@@ -216,8 +271,8 @@ function doseToRow(d, caseId, pumpNumber, pumpRemark) {
   return [
     d.id,
     caseId,
-    pumpNumber,
-    pumpRemark,
+    pumpNumber === null || pumpNumber === undefined ? '' : pumpNumber,
+    pumpRemark || '',
     d.doseType || 'bolus',
     Number(d.doseIu) || 0,
     d.administeredAt || '',
@@ -226,18 +281,28 @@ function doseToRow(d, caseId, pumpNumber, pumpRemark) {
     d.recordedByRole || '',
     d.createdAt || '',
     d.updatedAt || '',
+    d.preActSec === null || d.preActSec === undefined ? '' : d.preActSec,
+    d.postActSec === null || d.postActSec === undefined ? '' : d.postActSec,
+    d.postActAt || '',
   ];
+}
+
+function writeTextRow(sheet, rowNumber, rowValues) {
+  const encoded = encodeRow(rowValues);
+  const range = sheet.getRange(rowNumber, 1, 1, encoded.length);
+  range.setNumberFormat('@');
+  range.setValues([encoded]);
 }
 
 function upsertRowById(sheet, headers, id, rowValues) {
   const rows = readRowsAsObjects(sheet, headers);
   for (let i = 0; i < rows.length; i += 1) {
     if (String(rows[i].data.id) === String(id)) {
-      sheet.getRange(rows[i].rowNumber, 1, 1, headers.length).setValues([rowValues]);
+      writeTextRow(sheet, rows[i].rowNumber, rowValues);
       return;
     }
   }
-  sheet.appendRow(rowValues);
+  writeTextRow(sheet, sheet.getLastRow() + 1, rowValues);
 }
 
 function deleteRowsMatching(sheet, headers, columnKey, targetValue) {
@@ -253,7 +318,9 @@ function syncDoseCaseMeta(dosesSheet, caseId, pumpNumber, pumpRemark) {
   const rows = readRowsAsObjects(dosesSheet, DOSE_HEADERS);
   for (let i = 0; i < rows.length; i += 1) {
     if (String(rows[i].data.caseId) === String(caseId)) {
-      dosesSheet.getRange(rows[i].rowNumber, 3, 1, 2).setValues([[pumpNumber, pumpRemark]]);
+      const range = dosesSheet.getRange(rows[i].rowNumber, 3, 1, 2);
+      range.setNumberFormat('@');
+      range.setValues([[encodeSheetCell(pumpNumber), encodeSheetCell(pumpRemark)]]);
     }
   }
 }
@@ -273,18 +340,22 @@ function replaceAllData(ss, casesList) {
   const doseValues = [];
   for (let i = 0; i < casesList.length; i += 1) {
     const c = casesList[i];
-    caseValues.push(caseToRow(c));
+    caseValues.push(encodeRow(caseToRow(c)));
     const doses = Array.isArray(c.doses) ? c.doses : [];
     for (let j = 0; j < doses.length; j += 1) {
-      doseValues.push(doseToRow(doses[j], c.id, c.pumpNumber, c.pumpRemark));
+      doseValues.push(encodeRow(doseToRow(doses[j], c.id, c.pumpNumber, c.pumpRemark)));
     }
   }
 
   if (caseValues.length > 0) {
-    casesSheet.getRange(2, 1, caseValues.length, CASE_HEADERS.length).setValues(caseValues);
+    const cRange = casesSheet.getRange(2, 1, caseValues.length, CASE_HEADERS.length);
+    cRange.setNumberFormat('@');
+    cRange.setValues(caseValues);
   }
   if (doseValues.length > 0) {
-    dosesSheet.getRange(2, 1, doseValues.length, DOSE_HEADERS.length).setValues(doseValues);
+    const dRange = dosesSheet.getRange(2, 1, doseValues.length, DOSE_HEADERS.length);
+    dRange.setNumberFormat('@');
+    dRange.setValues(doseValues);
   }
 }
 
@@ -359,7 +430,7 @@ function doPost(e) {
             ? payload.pumpNumber
             : payload.case
               ? payload.case.pumpNumber
-              : 0,
+              : '',
           payload.pumpRemark || (payload.case ? payload.case.pumpRemark : '')
         )
       );

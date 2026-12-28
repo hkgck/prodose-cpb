@@ -10,6 +10,7 @@
   --teal-dark: #08605c;
   --teal-soft: #e6f4f3;
   --cobalt: #1d5fa7;
+  --cobalt-dark: #164b86;
   --cobalt-soft: #eaf2fb;
   --amber: #b45309;
   --amber-soft: #fef3e2;
@@ -2042,5 +2043,364 @@ tbody tr.future-row {
 
   .mobile-sticky-item strong {
     font-size: 13px;
+  }
+}
+
+
+/* Two-Part Fiscal-Year Pump Number Input */
+.pump-two-part-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.pump-compound-input {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 6px;
+}
+
+.pump-prefix-input {
+  width: 82px;
+  flex-shrink: 0;
+  text-align: center;
+  font-weight: 700;
+  background: var(--surface-alt);
+}
+
+.pump-dash {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.pump-seq-input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Cobalt Button & Protamine Reversal Card */
+.btn-cobalt {
+  background: var(--cobalt);
+  color: #ffffff;
+  border-color: var(--cobalt-dark);
+}
+
+.btn-cobalt:hover:not(:disabled) {
+  background: var(--cobalt-dark);
+  color: #ffffff;
+}
+
+.card-accent-cobalt {
+  border-color: var(--cobalt);
+  box-shadow: inset 0 4px 0 0 var(--cobalt), var(--shadow-sm);
+}
+
+.card-accent-cobalt > .card-header h2 {
+  color: var(--cobalt-dark);
+}
+
+.protamine-start-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--cobalt-soft);
+  border: 1px solid var(--border-strong);
+  margin-bottom: 14px;
+}
+
+.protamine-start-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.protamine-snapshot-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.protamine-snapshot-item {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.protamine-snapshot-item strong {
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.protamine-act-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+  margin-bottom: 14px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+
+.act-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.act-compare-card {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.act-compare-val {
+  font-size: 22px;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.act-compare-card.act-status-ok {
+  background: var(--green-soft);
+  border-color: var(--green);
+}
+
+.act-compare-card.act-status-ok .act-compare-val {
+  color: var(--green);
+}
+
+.act-compare-card.act-status-warn {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+}
+
+.act-compare-card.act-status-warn .act-compare-val {
+  color: var(--amber);
+}
+
+/* Extended Heparin Dose & ACT Styles */
+.dose-form-extended {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.tag-supplemental {
+  background: var(--amber-soft);
+  color: var(--amber);
+  border: 1px solid var(--amber-border);
+}
+
+.act-timer-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--cobalt-soft);
+  border: 1px solid var(--cobalt);
+  color: var(--cobalt-dark);
+  font-size: 13px;
+}
+
+.act-timer-banner.act-timer-due {
+  background: var(--amber-soft);
+  border-color: var(--orange);
+  color: var(--orange-dark);
+  font-weight: 600;
+}
+
+.act-pill {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  margin: 1px 2px 1px 0;
+}
+
+.act-pill-ok {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.act-pill-low {
+  background: var(--amber-soft);
+  color: var(--amber);
+  border: 1px solid var(--amber-border);
+}
+
+.act-pill-neutral {
+  background: var(--surface-alt);
+  color: var(--ink-muted);
+  border: 1px solid var(--border);
+}
+
+.act-pill-pending {
+  background: var(--cobalt-soft);
+  color: var(--cobalt-dark);
+  border: 1px solid var(--cobalt);
+  cursor: pointer;
+}
+
+.act-pill-pending:hover {
+  background: var(--surface);
+}
+
+.dose-card-act-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.act-low-box {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-border);
+  color: var(--orange-dark);
+}
+
+.act-ok-box {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--green-soft);
+  border: 1px solid var(--green);
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.alert-cat-protamine {
+  background: var(--cobalt-soft);
+  color: var(--cobalt-dark);
+}
+
+.url-preview {
+  word-break: break-all;
+  display: block;
+  margin-top: 2px;
+}
+
+/* Case Summary & Export Modal */
+.modal-summary {
+  max-width: 720px;
+}
+
+.summary-export-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 8px 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.summary-export-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.summary-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 62vh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.summary-section {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+
+.summary-section h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.summary-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  font-size: 12px;
+}
+
+.summary-kv-grid > div {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+
+.summary-kv-label {
+  display: block;
+  color: var(--ink-muted);
+  font-size: 11px;
+}
+
+.summary-table-wrap {
+  overflow-x: auto;
+}
+
+.summary-table {
+  font-size: 12px;
+}
+
+.summary-table th,
+.summary-table td {
+  padding: 6px 8px;
+}
+
+@media (max-width: 640px) {
+  .pump-two-part-row {
+    flex-direction: column;
+  }
+
+  .protamine-snapshot-grid,
+  .act-compare-grid,
+  .protamine-act-form {
+    grid-template-columns: 1fr;
+  }
+
+  .summary-export-bar,
+  .summary-export-actions {
+    width: 100%;
+  }
+
+  .summary-export-actions .btn {
+    flex: 1;
   }
 }

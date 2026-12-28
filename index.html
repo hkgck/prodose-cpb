@@ -24,6 +24,7 @@
   --teal-dark: #08605c;
   --teal-soft: #e6f4f3;
   --cobalt: #1d5fa7;
+  --cobalt-dark: #164b86;
   --cobalt-soft: #eaf2fb;
   --amber: #b45309;
   --amber-soft: #fef3e2;
@@ -1593,31 +1594,6 @@ tbody tr.future-row {
   flex-wrap: wrap;
 }
 
-.modal-actions-left {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.code-fallback-box {
-  margin-top: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.code-fallback-box textarea {
-  width: 100%;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  padding: 8px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-alt);
-  color: var(--ink);
-  resize: vertical;
-}
-
 .modal-actions-right {
   display: flex;
   gap: 8px;
@@ -2083,6 +2059,392 @@ tbody tr.future-row {
     font-size: 13px;
   }
 }
+
+
+/* Two-Part Fiscal-Year Pump Number Input */
+.pump-two-part-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.pump-compound-input {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 6px;
+}
+
+.pump-prefix-input {
+  width: 82px;
+  flex-shrink: 0;
+  text-align: center;
+  font-weight: 700;
+  background: var(--surface-alt);
+}
+
+.pump-dash {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.pump-seq-input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Cobalt Button & Protamine Reversal Card */
+.btn-cobalt {
+  background: var(--cobalt);
+  color: #ffffff;
+  border-color: var(--cobalt-dark);
+}
+
+.btn-cobalt:hover:not(:disabled) {
+  background: var(--cobalt-dark);
+  color: #ffffff;
+}
+
+.card-accent-cobalt {
+  border-color: var(--cobalt);
+  box-shadow: inset 0 4px 0 0 var(--cobalt), var(--shadow-sm);
+}
+
+.card-accent-cobalt > .card-header h2 {
+  color: var(--cobalt-dark);
+}
+
+.protamine-start-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--cobalt-soft);
+  border: 1px solid var(--border-strong);
+  margin-bottom: 14px;
+}
+
+.protamine-start-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.protamine-snapshot-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.protamine-snapshot-item {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-alt);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.protamine-snapshot-item strong {
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.protamine-act-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+  margin-bottom: 14px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+
+.act-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.act-compare-card {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.act-compare-val {
+  font-size: 22px;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.act-compare-card.act-status-ok {
+  background: var(--green-soft);
+  border-color: var(--green);
+}
+
+.act-compare-card.act-status-ok .act-compare-val {
+  color: var(--green);
+}
+
+.act-compare-card.act-status-warn {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+}
+
+.act-compare-card.act-status-warn .act-compare-val {
+  color: var(--amber);
+}
+
+/* Extended Heparin Dose & ACT Styles */
+.dose-form-extended {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.tag-supplemental {
+  background: var(--amber-soft);
+  color: var(--amber);
+  border: 1px solid var(--amber-border);
+}
+
+.act-timer-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--cobalt-soft);
+  border: 1px solid var(--cobalt);
+  color: var(--cobalt-dark);
+  font-size: 13px;
+}
+
+.act-timer-banner.act-timer-due {
+  background: var(--amber-soft);
+  border-color: var(--orange);
+  color: var(--orange-dark);
+  font-weight: 600;
+}
+
+.act-pill {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  margin: 1px 2px 1px 0;
+}
+
+.act-pill-ok {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.act-pill-low {
+  background: var(--amber-soft);
+  color: var(--amber);
+  border: 1px solid var(--amber-border);
+}
+
+.act-pill-neutral {
+  background: var(--surface-alt);
+  color: var(--ink-muted);
+  border: 1px solid var(--border);
+}
+
+.act-pill-pending {
+  background: var(--cobalt-soft);
+  color: var(--cobalt-dark);
+  border: 1px solid var(--cobalt);
+  cursor: pointer;
+}
+
+.act-pill-pending:hover {
+  background: var(--surface);
+}
+
+.dose-card-act-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.act-low-box {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-border);
+  color: var(--orange-dark);
+}
+
+.act-ok-box {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--green-soft);
+  border: 1px solid var(--green);
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.alert-cat-protamine {
+  background: var(--cobalt-soft);
+  color: var(--cobalt-dark);
+}
+
+.url-preview {
+  word-break: break-all;
+  display: block;
+  margin-top: 2px;
+}
+
+/* Case Summary & Export Modal */
+.modal-summary {
+  max-width: 720px;
+}
+
+.summary-export-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 8px 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.summary-export-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.summary-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 62vh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.summary-section {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+
+.summary-section h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.summary-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  font-size: 12px;
+}
+
+.summary-kv-grid > div {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+
+.summary-kv-label {
+  display: block;
+  color: var(--ink-muted);
+  font-size: 11px;
+}
+
+.summary-table-wrap {
+  overflow-x: auto;
+}
+
+.summary-table {
+  font-size: 12px;
+}
+
+.summary-table th,
+.summary-table td {
+  padding: 6px 8px;
+}
+
+@media (max-width: 640px) {
+  .pump-two-part-row {
+    flex-direction: column;
+  }
+
+  .protamine-snapshot-grid,
+  .act-compare-grid,
+  .protamine-act-form {
+    grid-template-columns: 1fr;
+  }
+
+  .summary-export-bar,
+  .summary-export-actions {
+    width: 100%;
+  }
+
+  .summary-export-actions .btn {
+    flex: 1;
+  }
+}
+
+
+.modal-actions-left {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.code-fallback-box {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.code-fallback-box textarea {
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  color: var(--ink);
+  resize: vertical;
+}
+
   </style>
 </head>
 <body>
@@ -2190,7 +2552,7 @@ tbody tr.future-row {
       <div class="page-intro intro-row">
         <div>
           <h1>Cardiopulmonary Bypass Cases</h1>
-          <p class="muted">Enter a Pump Number (0–1000) to start a case or open an active case remarked with its start time.</p>
+          <p class="muted">Enter a two-part Pump Number (fiscal prefix + 0–9999) to start a case or open an active case remarked with its start time.</p>
         </div>
         <div class="last-sync-meta muted small" id="lastSyncMeta"></div>
       </div>
@@ -2207,23 +2569,38 @@ tbody tr.future-row {
 
           <form id="pumpCheckForm" class="stack-md">
             <div class="field">
-              <label for="pumpInput">Pump Number (0–1000)</label>
-              <div class="input-row">
-                <input
-                  id="pumpInput"
-                  name="pumpNumber"
-                  type="number"
-                  min="0"
-                  max="1000"
-                  step="1"
-                  inputmode="numeric"
-                  placeholder="0 – 1000"
-                  autocomplete="off"
-                  required
-                />
+              <label for="pumpInput">Pump Number (Year Prefix + 0–9999)</label>
+              <div class="pump-two-part-row">
+                <div class="pump-compound-input">
+                  <input
+                    id="pumpPrefixInput"
+                    class="pump-prefix-input mono"
+                    type="text"
+                    maxlength="4"
+                    inputmode="numeric"
+                    pattern="\d{4}"
+                    aria-label="Financial year prefix"
+                    title="Auto-filled Apr–Mar financial year prefix (e.g. 2627)"
+                    required
+                  />
+                  <span class="pump-dash mono" aria-hidden="true">-</span>
+                  <input
+                    id="pumpInput"
+                    class="pump-seq-input mono"
+                    name="pumpNumber"
+                    type="number"
+                    min="0"
+                    max="9999"
+                    step="1"
+                    inputmode="numeric"
+                    placeholder="0 – 9999"
+                    autocomplete="off"
+                    required
+                  />
+                </div>
                 <button id="pumpCheckBtn" class="btn btn-primary" type="submit">Continue</button>
               </div>
-              <p class="field-hint">Each case is automatically remarked with its start date &amp; time (e.g., <span class="mono">Pump #42 · 2026-12-28 08:15</span>).</p>
+              <p class="field-hint">Prefix auto-fills by Apr–Mar financial year (<span class="mono">2627</span> for Apr 2026–Mar 2027, <span class="mono">2728</span> for Apr 2027–Mar 2028). Example: <span class="mono">Pump #2627-42 · 2026-12-28 08:15</span>.</p>
             </div>
           </form>
 
@@ -2257,7 +2634,7 @@ tbody tr.future-row {
 
       <div class="notice-bar">
         <strong>Standalone &amp; Clinical Reminder:</strong>
-        <span>This single-file app runs directly in your browser with no server required and syncs offline across tabs on this device. Click <strong>Sheet Sync</strong> in the top bar to link a free Google Spreadsheet on Google Drive for cross-device syncing. Using Pump Number (0–1000) avoids storing patient identifiers. The PRODOSE model was validated in adults &le; 120 kg undergoing CPB &ge; 28&nbsp;&deg;C without pre-existing dialysis or coagulopathy; always verify reversal with ACT/TEG.</span>
+        <span>This single-file app runs directly in your browser with no server required and syncs offline across tabs on this device. Click <strong>Sheet Sync</strong> in the top bar to link a free Google Spreadsheet on Google Drive for cross-device syncing. Using two-part Pump Number (e.g., 2627-42) avoids storing patient identifiers. The PRODOSE model was validated in adults &le; 120 kg undergoing CPB &ge; 28&nbsp;&deg;C without pre-existing dialysis or coagulopathy; always verify reversal with ACT/TEG.</span>
       </div>
     </section>
 
@@ -2294,6 +2671,7 @@ tbody tr.future-row {
             <span>Alerts</span>
             <span id="caseAlertCountBadge" class="alert-count-badge hidden">0</span>
           </button>
+          <button id="caseSummaryBtn" class="btn btn-secondary btn-sm" type="button" aria-label="Case summary and export">Summary</button>
           <button id="toggleStatusBtn" class="btn btn-secondary btn-sm" type="button">End Case</button>
           <button id="deleteCaseBtn" class="btn btn-danger-outline btn-sm" type="button" title="Delete case">Delete</button>
         </div>
@@ -2430,11 +2808,12 @@ tbody tr.future-row {
           </div>
         </div>
 
-        <form id="doseForm" class="dose-form">
+        <form id="doseForm" class="dose-form dose-form-extended">
           <div class="field">
             <label for="doseTypeInput">Type</label>
             <select id="doseTypeInput">
               <option value="initial">Initial Loading</option>
+              <option value="supplemental">Pre-CPB Supplemental</option>
               <option value="prime">Pump Prime</option>
               <option value="bolus" selected>CPB Bolus</option>
             </select>
@@ -2450,9 +2829,17 @@ tbody tr.future-row {
               <button id="doseTimeNowBtn" class="btn btn-secondary btn-sm" type="button" title="Set time to now">Now</button>
             </div>
           </div>
+          <div class="field" id="dosePreActField">
+            <label for="dosePreActInput" id="dosePreActLabel">Pre-Bolus ACT (s)</label>
+            <input id="dosePreActInput" type="number" min="1" max="3000" step="1" inputmode="numeric" placeholder="e.g. 385" />
+          </div>
+          <div class="field hidden" id="dosePostActField">
+            <label for="dosePostActInput" id="dosePostActLabel">3-Min Post-Dose ACT (s)</label>
+            <input id="dosePostActInput" type="number" min="1" max="3000" step="1" inputmode="numeric" placeholder="Enter after 3 min" />
+          </div>
           <div class="field">
             <label for="doseNoteInput">Note (optional)</label>
-            <input id="doseNoteInput" type="text" maxlength="200" placeholder="e.g. ACT 380s" />
+            <input id="doseNoteInput" type="text" maxlength="200" placeholder="Optional note" />
           </div>
           <div class="field field-submit">
             <button id="doseSubmitBtn" class="btn btn-primary" type="submit">Add Dose</button>
@@ -2460,7 +2847,74 @@ tbody tr.future-row {
           </div>
         </form>
 
+        <div id="actTimerBanner" class="act-timer-banner hidden" role="status" aria-live="polite"></div>
+
         <div id="doseTableWrap" class="table-wrap"></div>
+      </div>
+
+      <!-- Protamine Reversal & Pre/Post-Bypass ACT Comparison -->
+      <div class="card card-accent-cobalt" id="protamineSectionCard">
+        <div class="card-header wrap-gap">
+          <h2>Protamine Reversal &amp; ACT Comparison</h2>
+          <span id="protamineStatusBadge" class="chip">Not started</span>
+        </div>
+
+        <div class="protamine-start-bar">
+          <div class="protamine-start-actions">
+            <button id="startProtamineBtn" class="btn btn-cobalt" type="button">Start Protamine</button>
+            <button id="resetProtamineBtn" class="btn btn-ghost btn-sm hidden" type="button">Reset</button>
+          </div>
+          <span id="protamineReadyHint" class="small muted mono">Ready to snapshot final heparin &amp; 1:1 protamine dose</span>
+        </div>
+
+        <div id="protamineSnapshotPanel" class="protamine-snapshot-grid hidden">
+          <div class="protamine-snapshot-item">
+            <span class="mini-label">Started At</span>
+            <strong id="protSnapshotTime" class="mono">--</strong>
+            <span id="protSnapshotBy" class="field-hint"></span>
+          </div>
+          <div class="protamine-snapshot-item">
+            <span class="mini-label">Final Residual Heparin</span>
+            <strong id="protSnapshotHeparin" class="mono text-teal">-- IU</strong>
+          </div>
+          <div class="protamine-snapshot-item">
+            <span class="mini-label">Protamine Dose (1:1)</span>
+            <strong id="protSnapshotDose" class="mono text-cobalt">-- mg</strong>
+            <span id="protSnapshotRounded" class="field-hint mono"></span>
+          </div>
+        </div>
+
+        <form id="protamineActForm" class="protamine-act-form">
+          <div class="field">
+            <label for="baselineActInput">Pre-Heparin Baseline ACT (s)</label>
+            <input id="baselineActInput" type="number" min="1" max="3000" step="1" inputmode="numeric" placeholder="e.g. 125" />
+          </div>
+          <div class="field">
+            <label for="postProtamineActInput">Post-Protamine ACT (s)</label>
+            <input id="postProtamineActInput" type="number" min="1" max="3000" step="1" inputmode="numeric" placeholder="e.g. 130" />
+          </div>
+          <div class="field field-submit">
+            <button id="savePostProtamineActBtn" class="btn btn-cobalt" type="submit">Save ACT Values</button>
+          </div>
+        </form>
+
+        <div class="act-compare-grid">
+          <div class="act-compare-card">
+            <span class="mini-label">Pre-Heparin Baseline ACT</span>
+            <strong id="compareBaselineAct" class="mono act-compare-val">--</strong>
+            <span class="field-hint">Before initial loading dose</span>
+          </div>
+          <div class="act-compare-card">
+            <span class="mini-label">Post-Protamine ACT</span>
+            <strong id="comparePostProtAct" class="mono act-compare-val">--</strong>
+            <span id="comparePostProtActTime" class="field-hint mono">Not recorded</span>
+          </div>
+          <div class="act-compare-card" id="compareDeltaCard">
+            <span class="mini-label">Post &minus; Baseline Difference</span>
+            <strong id="compareActDelta" class="mono act-compare-val">--</strong>
+            <span id="compareActStatus" class="field-hint">Enter both ACT values to compare</span>
+          </div>
+        </div>
       </div>
 
       <!-- CPB Key Events & Operative Timings -->
@@ -2581,20 +3035,26 @@ tbody tr.future-row {
 
       <ol class="setup-steps small">
         <li>Create a blank Google Sheet on your Google Drive (e.g., <strong>PRODOSE CPB Cases</strong>).</li>
-        <li>Open <strong>Extensions &rarr; Apps Script</strong>, replace <code class="mono">Code.gs</code> using <strong>Copy Code.gs</strong> or <strong>Download Code.gs</strong> below, optionally set <code class="mono">TEAM_PASSCODE</code>, and Save.</li>
+        <li>Open <strong>Extensions &rarr; Apps Script</strong>, replace <code class="mono">Code.gs</code> using <strong>Copy Code.gs</strong> or <strong>Download Code.gs</strong> below, and Save. (Existing deployments: use <em>Deploy &rarr; Manage deployments &rarr; Edit &rarr; New version &rarr; Deploy</em>.)</li>
         <li>Click <strong>Deploy &rarr; New deployment &rarr; Web app</strong> (<em>Execute as: Me</em>, <em>Who has access: Anyone</em>). On first authorization click <strong>Advanced &rarr; Go to &hellip; (unsafe) &rarr; Allow</strong>.</li>
         <li>Paste the <code class="mono">https://script.google.com/macros/s/.../exec</code> URL below and click <strong>Save &amp; Connect</strong>.</li>
       </ol>
 
       <form id="syncForm" class="stack-md">
         <div class="field">
-          <label for="syncUrlInput">Apps Script Web App URL</label>
-          <input id="syncUrlInput" type="text" placeholder="https://script.google.com/macros/s/.../exec" />
+          <label for="syncUrlSelect">Apps Script Web App URL</label>
+          <select id="syncUrlSelect"></select>
+          <span id="syncSelectedUrlPreview" class="field-hint mono url-preview"></span>
         </div>
         <div class="form-grid-2">
           <div class="field">
-            <label for="syncPasscodeInput">Optional Team Passcode</label>
-            <input id="syncPasscodeInput" type="password" placeholder="Leave blank if unset" autocomplete="off" />
+            <label for="syncPasscodeSelect">Optional Team Passcode</label>
+            <select id="syncPasscodeSelect">
+              <option value="__default__">Default Team Passcode</option>
+              <option value="__custom__">Enter New Passcode…</option>
+              <option value="__none__">No Passcode</option>
+            </select>
+            <input id="syncPasscodeInput" class="hidden" type="password" placeholder="Enter new team passcode" autocomplete="off" />
             <span id="passcodeHint" class="field-hint"></span>
           </div>
           <div class="field">
@@ -2607,10 +3067,6 @@ tbody tr.future-row {
             </select>
           </div>
         </div>
-        <label id="clearPasscodeWrap" class="checkbox-row small hidden">
-          <input id="clearPasscodeCheck" type="checkbox" />
-          <span>Clear saved team passcode</span>
-        </label>
         <label class="checkbox-row small">
           <input id="pushLocalCheck" type="checkbox" checked />
           <span>Upload current local cases if the connected spreadsheet is empty</span>
@@ -2665,6 +3121,86 @@ tbody tr.future-row {
     </div>
   </div>
 
+  <!-- Add New Sync URL Modal -->
+  <div id="addUrlModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="addUrlModalTitle">
+    <div class="modal-card">
+      <div class="card-header">
+        <h2 id="addUrlModalTitle">Add New Apps Script URL</h2>
+        <button id="addUrlCloseBtn" class="btn btn-ghost btn-sm" type="button" aria-label="Close">&times;</button>
+      </div>
+      <form id="addUrlForm" class="stack-md">
+        <div class="field">
+          <label for="newSyncUrlInput">Google Apps Script Web App URL</label>
+          <input id="newSyncUrlInput" type="text" placeholder="https://script.google.com/macros/s/.../exec" required />
+          <span class="field-hint">Must start with <code class="mono">https://script.google.com/</code></span>
+        </div>
+        <div id="addUrlError" class="warning-banner hidden" role="alert"></div>
+        <div class="modal-actions">
+          <button id="addUrlCancelBtn" class="btn btn-secondary btn-sm" type="button">Cancel</button>
+          <button id="addUrlSaveBtn" class="btn btn-primary btn-sm" type="submit">Add URL</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3-Minute Post-Heparin ACT Popup Modal -->
+  <div id="actPromptModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="actPromptModalTitle">
+    <div class="modal-card modal-wide">
+      <div class="card-header">
+        <h2 id="actPromptModalTitle">3-Minute Post-Heparin ACT Check</h2>
+        <button id="actPromptCloseBtn" class="btn btn-ghost btn-sm" type="button" aria-label="Close">&times;</button>
+      </div>
+      <p id="actPromptSummary" class="small muted"></p>
+      <form id="actPromptForm" class="stack-md">
+        <div class="field">
+          <label for="actPromptValueInput">3-Min Post-Dose ACT (seconds) <span class="req">*</span></label>
+          <input id="actPromptValueInput" type="number" min="1" max="3000" step="1" inputmode="numeric" placeholder="e.g. 465" required />
+        </div>
+        <div id="actPromptOkBox" class="act-ok-box hidden">
+          ACT &ge; 400 s — adequate anticoagulation for bypass.
+        </div>
+        <div id="actLowSupplementalBox" class="act-low-box hidden">
+          <p class="small" style="margin:0 0 10px"><strong>ACT &lt; 400 s!</strong> Consider administering a supplemental pre-CPB heparin dose. A new 3-minute ACT countdown will start after logging it.</p>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="actSuppDoseIuInput">Supplemental Heparin Dose (IU)</label>
+              <input id="actSuppDoseIuInput" type="number" min="1" max="200000" step="1" inputmode="numeric" value="5000" />
+            </div>
+            <div class="field">
+              <label for="actSuppTimeInput">Supplemental Dose Time</label>
+              <input id="actSuppTimeInput" type="datetime-local" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-actions modal-actions-split">
+          <button id="actPromptLaterBtn" class="btn btn-ghost btn-sm" type="button">Remind Later</button>
+          <div class="modal-actions-right">
+            <button id="actPromptSaveOnlyBtn" class="btn btn-secondary btn-sm" type="submit">Save ACT</button>
+            <button id="actPromptSaveAndSuppBtn" class="btn btn-primary btn-sm hidden" type="button">Save ACT &amp; Give Supplemental</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Case Summary & Export Modal -->
+  <div id="summaryModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="summaryModalTitle">
+    <div class="modal-card modal-summary">
+      <div class="card-header">
+        <h2 id="summaryModalTitle">Case Summary</h2>
+        <button id="summaryCloseBtn" class="btn btn-ghost btn-sm" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="summary-export-bar">
+        <span id="summaryModalSub" class="small muted">Export the complete case record</span>
+        <div class="summary-export-actions">
+          <button id="exportSummaryMdBtn" class="btn btn-secondary btn-sm" type="button">Export Markdown (.md)</button>
+          <button id="exportSummaryPdfBtn" class="btn btn-cobalt btn-sm" type="button">Export PDF (.pdf)</button>
+        </div>
+      </div>
+      <div id="summaryPreviewWrap" class="summary-preview"></div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
@@ -2674,18 +3210,25 @@ tbody tr.future-row {
  * Setup:
  * 1. Create a Google Sheet on your Google Drive (e.g., "PRODOSE CPB Cases").
  * 2. Open Extensions -> Apps Script, replace Code.gs with this entire file, and Save.
- * 3. (Optional) Set TEAM_PASSCODE below to restrict access to your team.
- * 4. Click Deploy -> New deployment -> Web app:
+ * 3. TEAM_PASSCODE defaults to your department team passcode (update below if desired).
+ * 4. Click Deploy -> New deployment -> Web app (or Manage deployments -> Edit -> New version -> Deploy):
  *    - Execute as: Me
  *    - Who has access: Anyone
  * 5. Copy the Web App URL (https://script.google.com/macros/s/.../exec)
- *    and paste it into the PRODOSE CPB app's "Sheet Sync" settings modal.
+ *    and select/add it inside the PRODOSE CPB app's "Sheet Sync" modal.
+ *
+ * Privacy / Obfuscation:
+ * - Every data cell written to the sheet is transformed with a reversible +1 alphanumeric
+ *   shift cipher (0->1..9->0, a->b..z->a, A->B..Z->A) prefixed with '~' and stored as
+ *   plain text ('@') so raw sheet viewers cannot read values directly.
+ * - Legacy unencrypted rows (without a leading '~') are still read cleanly.
  *
  * Note: Clients POST JSON with Content-Type: text/plain;charset=utf-8 to avoid
  * cross-origin CORS preflight failures against Google Apps Script web apps.
  */
 
-const TEAM_PASSCODE = '';
+const TEAM_PASSCODE = 'pwhcardiac';
+const SHEET_CIPHER_PREFIX = '~';
 
 const CASES_SHEET = 'Cases';
 const DOSES_SHEET = 'Doses';
@@ -2715,6 +3258,15 @@ const CASE_HEADERS = [
   'crossClampMin',
   'circArrestMin',
   'acpMin',
+  'baselineActSec',
+  'protamineStartedAt',
+  'protamineSnapshotHeparinIu',
+  'protamineSnapshotMg',
+  'protamineSnapshotRounded10Mg',
+  'protamineStartedByName',
+  'protamineStartedByRole',
+  'postProtamineActSec',
+  'postProtamineActAt',
 ];
 
 const DOSE_HEADERS = [
@@ -2730,7 +3282,53 @@ const DOSE_HEADERS = [
   'recordedByRole',
   'createdAt',
   'updatedAt',
+  'preActSec',
+  'postActSec',
+  'postActAt',
 ];
+
+function shiftAlnum(input, delta) {
+  const s = String(input === null || input === undefined ? '' : input);
+  let out = '';
+  for (let i = 0; i < s.length; i += 1) {
+    const c = s.charCodeAt(i);
+    if (c >= 48 && c <= 57) {
+      out += String.fromCharCode(48 + (((c - 48 + delta) % 10) + 10) % 10);
+    } else if (c >= 65 && c <= 90) {
+      out += String.fromCharCode(65 + (((c - 65 + delta) % 26) + 26) % 26);
+    } else if (c >= 97 && c <= 122) {
+      out += String.fromCharCode(97 + (((c - 97 + delta) % 26) + 26) % 26);
+    } else {
+      out += s[i];
+    }
+  }
+  return out;
+}
+
+function encodeSheetCell(value) {
+  if (value === null || value === undefined || value === '') return '';
+  return SHEET_CIPHER_PREFIX + shiftAlnum(String(value), 1);
+}
+
+function decodeSheetCell(value) {
+  if (value === null || value === undefined || value === '') return '';
+  if (value instanceof Date) return value.toISOString();
+  const s = String(value);
+  if (s.indexOf(SHEET_CIPHER_PREFIX) === 0) {
+    return shiftAlnum(s.slice(SHEET_CIPHER_PREFIX.length), -1);
+  }
+  return s;
+}
+
+function encodeRow(rowValues) {
+  return rowValues.map((v) => encodeSheetCell(v));
+}
+
+function toNullableNum(val) {
+  if (val === '' || val === null || val === undefined) return null;
+  const n = Number(val);
+  return isFinite(n) ? n : null;
+}
 
 function jsonOutput(payload) {
   return ContentService.createTextOutput(JSON.stringify(payload)).setMimeType(
@@ -2771,13 +3369,7 @@ function readRowsAsObjects(sheet, headers) {
     if (!raw[0]) continue;
     const obj = {};
     for (let j = 0; j < headers.length; j += 1) {
-      const key = headers[j];
-      const val = raw[j];
-      if (val instanceof Date) {
-        obj[key] = val.toISOString();
-      } else {
-        obj[key] = val;
-      }
+      obj[headers[j]] = decodeSheetCell(raw[j]);
     }
     rows.push({ rowNumber: i + 2, data: obj });
   }
@@ -2802,6 +3394,9 @@ function readAllCases(ss) {
       doseIu: Number(d.doseIu) || 0,
       administeredAt: String(d.administeredAt || ''),
       note: String(d.note || ''),
+      preActSec: toNullableNum(d.preActSec),
+      postActSec: toNullableNum(d.postActSec),
+      postActAt: d.postActAt ? String(d.postActAt) : null,
       recordedByName: String(d.recordedByName || ''),
       recordedByRole: String(d.recordedByRole || ''),
       createdAt: String(d.createdAt || ''),
@@ -2826,7 +3421,7 @@ function readAllCases(ss) {
     }
     return {
       id: cid,
-      pumpNumber: Number(c.pumpNumber) || 0,
+      pumpNumber: String(c.pumpNumber || ''),
       pumpRemark: String(c.pumpRemark || ''),
       status: String(c.status || 'active'),
       caseStartTime: String(c.caseStartTime || ''),
@@ -2835,32 +3430,28 @@ function readAllCases(ss) {
       sex: String(c.sex || 'male'),
       heightCm: Number(c.heightCm) || 170,
       tbwKg: Number(c.tbwKg) || 75,
-      ibwKg: c.ibwKg === '' || c.ibwKg === null ? null : Number(c.ibwKg),
-      effectiveWeightKg:
-        c.effectiveWeightKg === '' || c.effectiveWeightKg === null
-          ? null
-          : Number(c.effectiveWeightKg),
-      bsaM2: c.bsaM2 === '' || c.bsaM2 === null || c.bsaM2 === undefined ? null : Number(c.bsaM2),
+      ibwKg: toNullableNum(c.ibwKg),
+      effectiveWeightKg: toNullableNum(c.effectiveWeightKg),
+      bsaM2: toNullableNum(c.bsaM2),
       residualHeparinIu:
         c.residualHeparinIu === '' || c.residualHeparinIu === null
           ? 0
-          : Number(c.residualHeparinIu),
+          : Number(c.residualHeparinIu) || 0,
       protamineMg:
-        c.protamineMg === '' || c.protamineMg === null ? 0 : Number(c.protamineMg),
-      bypassMin:
-        c.bypassMin === '' || c.bypassMin === null || c.bypassMin === undefined
-          ? null
-          : Number(c.bypassMin),
-      crossClampMin:
-        c.crossClampMin === '' || c.crossClampMin === null || c.crossClampMin === undefined
-          ? null
-          : Number(c.crossClampMin),
-      circArrestMin:
-        c.circArrestMin === '' || c.circArrestMin === null || c.circArrestMin === undefined
-          ? null
-          : Number(c.circArrestMin),
-      acpMin:
-        c.acpMin === '' || c.acpMin === null || c.acpMin === undefined ? null : Number(c.acpMin),
+        c.protamineMg === '' || c.protamineMg === null ? 0 : Number(c.protamineMg) || 0,
+      bypassMin: toNullableNum(c.bypassMin),
+      crossClampMin: toNullableNum(c.crossClampMin),
+      circArrestMin: toNullableNum(c.circArrestMin),
+      acpMin: toNullableNum(c.acpMin),
+      baselineActSec: toNullableNum(c.baselineActSec),
+      protamineStartedAt: c.protamineStartedAt ? String(c.protamineStartedAt) : null,
+      protamineSnapshotHeparinIu: toNullableNum(c.protamineSnapshotHeparinIu),
+      protamineSnapshotMg: toNullableNum(c.protamineSnapshotMg),
+      protamineSnapshotRounded10Mg: toNullableNum(c.protamineSnapshotRounded10Mg),
+      protamineStartedByName: String(c.protamineStartedByName || ''),
+      protamineStartedByRole: String(c.protamineStartedByRole || ''),
+      postProtamineActSec: toNullableNum(c.postProtamineActSec),
+      postProtamineActAt: c.postProtamineActAt ? String(c.postProtamineActAt) : null,
       createdByName: String(c.createdByName || ''),
       createdByRole: String(c.createdByRole || ''),
       doses,
@@ -2886,8 +3477,8 @@ function doseToRow(d, caseId, pumpNumber, pumpRemark) {
   return [
     d.id,
     caseId,
-    pumpNumber,
-    pumpRemark,
+    pumpNumber === null || pumpNumber === undefined ? '' : pumpNumber,
+    pumpRemark || '',
     d.doseType || 'bolus',
     Number(d.doseIu) || 0,
     d.administeredAt || '',
@@ -2896,18 +3487,28 @@ function doseToRow(d, caseId, pumpNumber, pumpRemark) {
     d.recordedByRole || '',
     d.createdAt || '',
     d.updatedAt || '',
+    d.preActSec === null || d.preActSec === undefined ? '' : d.preActSec,
+    d.postActSec === null || d.postActSec === undefined ? '' : d.postActSec,
+    d.postActAt || '',
   ];
+}
+
+function writeTextRow(sheet, rowNumber, rowValues) {
+  const encoded = encodeRow(rowValues);
+  const range = sheet.getRange(rowNumber, 1, 1, encoded.length);
+  range.setNumberFormat('@');
+  range.setValues([encoded]);
 }
 
 function upsertRowById(sheet, headers, id, rowValues) {
   const rows = readRowsAsObjects(sheet, headers);
   for (let i = 0; i < rows.length; i += 1) {
     if (String(rows[i].data.id) === String(id)) {
-      sheet.getRange(rows[i].rowNumber, 1, 1, headers.length).setValues([rowValues]);
+      writeTextRow(sheet, rows[i].rowNumber, rowValues);
       return;
     }
   }
-  sheet.appendRow(rowValues);
+  writeTextRow(sheet, sheet.getLastRow() + 1, rowValues);
 }
 
 function deleteRowsMatching(sheet, headers, columnKey, targetValue) {
@@ -2923,7 +3524,9 @@ function syncDoseCaseMeta(dosesSheet, caseId, pumpNumber, pumpRemark) {
   const rows = readRowsAsObjects(dosesSheet, DOSE_HEADERS);
   for (let i = 0; i < rows.length; i += 1) {
     if (String(rows[i].data.caseId) === String(caseId)) {
-      dosesSheet.getRange(rows[i].rowNumber, 3, 1, 2).setValues([[pumpNumber, pumpRemark]]);
+      const range = dosesSheet.getRange(rows[i].rowNumber, 3, 1, 2);
+      range.setNumberFormat('@');
+      range.setValues([[encodeSheetCell(pumpNumber), encodeSheetCell(pumpRemark)]]);
     }
   }
 }
@@ -2943,18 +3546,22 @@ function replaceAllData(ss, casesList) {
   const doseValues = [];
   for (let i = 0; i < casesList.length; i += 1) {
     const c = casesList[i];
-    caseValues.push(caseToRow(c));
+    caseValues.push(encodeRow(caseToRow(c)));
     const doses = Array.isArray(c.doses) ? c.doses : [];
     for (let j = 0; j < doses.length; j += 1) {
-      doseValues.push(doseToRow(doses[j], c.id, c.pumpNumber, c.pumpRemark));
+      doseValues.push(encodeRow(doseToRow(doses[j], c.id, c.pumpNumber, c.pumpRemark)));
     }
   }
 
   if (caseValues.length > 0) {
-    casesSheet.getRange(2, 1, caseValues.length, CASE_HEADERS.length).setValues(caseValues);
+    const cRange = casesSheet.getRange(2, 1, caseValues.length, CASE_HEADERS.length);
+    cRange.setNumberFormat('@');
+    cRange.setValues(caseValues);
   }
   if (doseValues.length > 0) {
-    dosesSheet.getRange(2, 1, doseValues.length, DOSE_HEADERS.length).setValues(doseValues);
+    const dRange = dosesSheet.getRange(2, 1, doseValues.length, DOSE_HEADERS.length);
+    dRange.setNumberFormat('@');
+    dRange.setValues(doseValues);
   }
 }
 
@@ -3029,7 +3636,7 @@ function doPost(e) {
             ? payload.pumpNumber
             : payload.case
               ? payload.case.pumpNumber
-              : 0,
+              : '',
           payload.pumpRemark || (payload.case ? payload.case.pumpRemark : '')
         )
       );
@@ -3067,6 +3674,16 @@ function doPost(e) {
   <script>
     (() => {
       // --- Strict Iterative PRODOSE Engine (from src/prodose.js) ---
+      /**
+       * Strict iterative PRODOSE 2-compartment heparin decay & 1:1 protamine model.
+       * Reference: Miles et al., PLoS Med 2021;18(6):e1003658 (NCT03532594).
+       *
+       * Uses the corrected slow-compartment decay exponent:
+       *   C_t = C_0 * [0.1 * 0.5^(t / 10) + 0.9 * 0.5^(t / t_half(C_0))]
+       * where t_half(C_0) = 26 + 0.323 * (C_0 / W_eff) in minutes,
+       * and W_eff = min(TBW_kg, Devine_IBW_kg).
+       */
+
       const VALID_ROLES = ['Anaesthetist', 'Perfusionist'];
 
       const VALID_EVENT_TYPES = [
@@ -3184,19 +3801,119 @@ function doPost(e) {
         return out;
       }
 
-      function validatePumpNumber(value) {
+      const VALID_DOSE_TYPES = ['initial', 'supplemental', 'prime', 'bolus'];
+
+      const SHEET_CIPHER_PREFIX = '~';
+
+      function shiftAlnum(input, delta) {
+        const s = String(input ?? '');
+        let out = '';
+        for (let i = 0; i < s.length; i += 1) {
+          const c = s.charCodeAt(i);
+          if (c >= 48 && c <= 57) {
+            out += String.fromCharCode(48 + (((c - 48 + delta) % 10) + 10) % 10);
+          } else if (c >= 65 && c <= 90) {
+            out += String.fromCharCode(65 + (((c - 65 + delta) % 26) + 26) % 26);
+          } else if (c >= 97 && c <= 122) {
+            out += String.fromCharCode(97 + (((c - 97 + delta) % 26) + 26) % 26);
+          } else {
+            out += s[i];
+          }
+        }
+        return out;
+      }
+
+      function encodeSheetCell(value) {
+        if (value === null || value === undefined || value === '') return '';
+        return `${SHEET_CIPHER_PREFIX}${shiftAlnum(String(value), 1)}`;
+      }
+
+      function decodeSheetCell(value) {
+        if (value === null || value === undefined || value === '') return '';
+        if (value instanceof Date) return value.toISOString();
+        const s = String(value);
+        if (s.startsWith(SHEET_CIPHER_PREFIX)) {
+          return shiftAlnum(s.slice(SHEET_CIPHER_PREFIX.length), -1);
+        }
+        return s;
+      }
+
+      function getFiscalYearPrefix(dateInput = Date.now()) {
+        const ms = toMs(dateInput);
+        const d = Number.isFinite(ms) ? new Date(ms) : new Date();
+        const year = d.getFullYear();
+        const startYear = d.getMonth() >= 3 ? year : year - 1;
+        const yyStart = String(((startYear % 100) + 100) % 100).padStart(2, '0');
+        const yyEnd = String((((startYear + 1) % 100) + 100) % 100).padStart(2, '0');
+        return `${yyStart}${yyEnd}`;
+      }
+
+      function getDoseTypeLabel(type) {
+        if (type === 'initial') return 'Initial Loading';
+        if (type === 'supplemental') return 'Pre-CPB Supplemental';
+        if (type === 'prime') return 'Pump Prime';
+        return 'CPB Bolus';
+      }
+
+      function getCaseBaselineActSec(caseObj) {
+        if (!caseObj) return null;
+        const sorted = sortDosesChronologically(caseObj.doses || []);
+        for (const item of sorted) {
+          if (String(item.dose.doseType || '').toLowerCase() === 'initial') {
+            const act = Number(item.dose.preActSec);
+            if (Number.isFinite(act) && act > 0) {
+              return Math.round(act);
+            }
+          }
+        }
+        const fallback = Number(caseObj.baselineActSec);
+        if (Number.isFinite(fallback) && fallback > 0) {
+          return Math.round(fallback);
+        }
+        return null;
+      }
+
+      function validatePumpNumber(value, prefixOverride = null) {
         if (value === null || value === undefined || value === '') {
-          return { ok: false, error: 'Pump number is required (whole number from 0 to 1000).' };
+          return { ok: false, error: 'Pump number is required (0 to 9999).' };
         }
-        const str = String(value).trim();
-        if (!/^\d+$/.test(str)) {
-          return { ok: false, error: 'Pump number must be a whole number from 0 to 1000.' };
+        const raw = String(value).trim();
+        let prefix;
+        let seqStr;
+
+        const compoundMatch = raw.match(/^(\d{4})-(\d+)$/);
+        if (compoundMatch) {
+          prefix = compoundMatch[1];
+          seqStr = compoundMatch[2];
+        } else if (/^\d+$/.test(raw)) {
+          seqStr = raw;
+          if (prefixOverride !== null && prefixOverride !== undefined && String(prefixOverride).trim() !== '') {
+            const cleanPrefix = String(prefixOverride).trim();
+            if (!/^\d{4}$/.test(cleanPrefix)) {
+              return { ok: false, error: 'Financial-year prefix must be 4 digits (e.g. 2627).' };
+            }
+            prefix = cleanPrefix;
+          } else {
+            prefix = getFiscalYearPrefix();
+          }
+        } else {
+          return {
+            ok: false,
+            error: 'Pump number must be a whole number from 0 to 9999 (or format 2627-42).',
+          };
         }
-        const num = Number(str);
-        if (!Number.isInteger(num) || num < 0 || num > 1000) {
-          return { ok: false, error: 'Pump number must be between 0 and 1000.' };
+
+        const seq = Number(seqStr);
+        if (!Number.isInteger(seq) || seq < 0 || seq > 9999) {
+          return { ok: false, error: 'Pump number sequence must be between 0 and 9999.' };
         }
-        return { ok: true, pumpNumber: num };
+
+        return {
+          ok: true,
+          pumpPrefix: prefix,
+          pumpSeq: seq,
+          pumpNumber: `${prefix}-${seq}`,
+        };
       }
 
       function formatPumpRemark(pumpNumber, caseStartTimeIso) {
@@ -3456,9 +4173,453 @@ function doPost(e) {
         return Number.isFinite(ms) ? parsed.toISOString() : null;
       }
 
+      function fmtSummaryDateTime(iso) {
+        const ms = toMs(iso);
+        if (!Number.isFinite(ms)) return '-';
+        const d = new Date(ms);
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(
+          d.getHours()
+        )}:${pad(d.getMinutes())}`;
+      }
+
+      function fmtSummaryDuration(tr) {
+        if (!tr || !tr.hasEvents) return '-';
+        const totalSec = Math.floor(Math.max(0, tr.totalMs) / 1000);
+        const mins = Math.floor(totalSec / 60);
+        const secs = totalSec % 60;
+        return `${mins}m ${String(secs).padStart(2, '0')}s${tr.isActive ? ' (ON)' : ''}`;
+      }
+
+      function fmtSummaryNum(val, decimals = 0) {
+        if (!Number.isFinite(Number(val))) return '-';
+        return Number(val).toFixed(decimals);
+      }
+
+      function fmtSummaryAuthor(name, role) {
+        if (name && role) return `${name} (${role})`;
+        return name || role || '-';
+      }
+
+      function escMdCell(val) {
+        return String(val ?? '-').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+      }
+
+      function buildCaseSummaryMarkdown(caseObj, evalTimeMs = Date.now()) {
+        if (!caseObj) return '';
+        const evalMs = toMs(evalTimeMs);
+        const safeEvalMs = Number.isFinite(evalMs) ? evalMs : Date.now();
+        const calc = calculateProdose({
+          sex: caseObj.sex,
+          heightCm: caseObj.heightCm,
+          tbwKg: caseObj.tbwKg,
+          doses: caseObj.doses || [],
+          evalTimeMs: safeEvalMs,
+        });
+        const durations = calculateCaseEventDurations(caseObj.events || [], safeEvalMs);
+        const baselineAct = getCaseBaselineActSec(caseObj);
+        const postProtAct =
+          caseObj.postProtamineActSec !== null &&
+          caseObj.postProtamineActSec !== undefined &&
+          Number.isFinite(Number(caseObj.postProtamineActSec)) &&
+          Number(caseObj.postProtamineActSec) > 0
+            ? Math.round(Number(caseObj.postProtamineActSec))
+            : null;
+        const actDelta = baselineAct !== null && postProtAct !== null ? postProtAct - baselineAct : null;
+        const actDeltaPct =
+          actDelta !== null && baselineAct > 0 ? (actDelta / baselineAct) * 100 : null;
+        const remark = caseObj.pumpRemark || formatPumpRemark(caseObj.pumpNumber, caseObj.caseStartTime);
+        const protStarted = Boolean(caseObj.protamineStartedAt);
+
+        const lines = [
+          `# PRODOSE CPB Case Summary — Pump #${caseObj.pumpNumber}`,
+          '',
+          `- **Case Remark:** ${remark}`,
+          `- **Status:** ${caseObj.status === 'completed' ? 'Completed' : 'Active'}`,
+          `- **Mode:** ${caseObj.timeMode === 'manual' ? 'Artificial Time' : 'Real-Time'}`,
+          `- **Started:** ${fmtSummaryDateTime(caseObj.caseStartTime)}`,
+          `- **Evaluation Time:** ${fmtSummaryDateTime(safeEvalMs)}`,
+          `- **Created By:** ${fmtSummaryAuthor(caseObj.createdByName, caseObj.createdByRole)}`,
+          `- **Generated At:** ${fmtSummaryDateTime(Date.now())}`,
+          '',
+          '## Patient Parameters',
+          '',
+          '| Parameter | Value |',
+          '| --- | --- |',
+          `| Sex | ${caseObj.sex === 'female' ? 'Female' : 'Male'} |`,
+          `| Height | ${fmtSummaryNum(caseObj.heightCm, 1)} cm (${fmtSummaryNum(Number(caseObj.heightCm) / 2.54, 1)} in) |`,
+          `| Total Body Weight | ${fmtSummaryNum(caseObj.tbwKg, 1)} kg |`,
+          `| Devine IBW | ${fmtSummaryNum(calc.ibwKg, 1)} kg |`,
+          `| Effective Weight (W_eff) | ${fmtSummaryNum(calc.effectiveWeightKg, 1)} kg${calc.usedTbwCap ? ' (TBW < IBW cap)' : ''} |`,
+          `| BSA (Du Bois) | ${Number.isFinite(calc.bsaM2) ? `${fmtSummaryNum(calc.bsaM2, 2)} m²` : '-'} |`,
+          '',
+          '## Current PRODOSE Reversal Readout',
+          '',
+          '| Metric | Value |',
+          '| --- | --- |',
+          `| Estimated Residual Heparin | ${Math.round(calc.residualHeparinIu).toLocaleString('en-US')} IU |`,
+          `| Protamine Required (1:1) | ${fmtSummaryNum(calc.protamineMg, 1)} mg |`,
+          `| Rounded Up (10 mg) | ${calc.protamineRounded10Mg} mg |`,
+          `| Total Heparin Given | ${Math.round(calc.totalHeparinIu).toLocaleString('en-US')} IU |`,
+          `| Initial Dose | ${Math.round(calc.initialHeparinIu).toLocaleString('en-US')} IU |`,
+          `| Current t1/2 | ${fmtSummaryNum(calc.currentHalfLifeMin, 1)} min |`,
+          `| Protamine : Initial Ratio | ${fmtSummaryNum(calc.protamineToInitialRatio, 2)} : 1 |`,
+          '',
+          '## Protamine Reversal & Pre/Post-Bypass ACT Comparison',
+          '',
+          '| Metric | Value |',
+          '| --- | --- |',
+          `| Protamine Started At | ${protStarted ? fmtSummaryDateTime(caseObj.protamineStartedAt) : 'Not started'} |`,
+          `| Started By | ${protStarted ? fmtSummaryAuthor(caseObj.protamineStartedByName, caseObj.protamineStartedByRole) : '-'} |`,
+          `| Final Heparin Snapshot | ${protStarted && caseObj.protamineSnapshotHeparinIu !== null && caseObj.protamineSnapshotHeparinIu !== undefined ? `${Math.round(Number(caseObj.protamineSnapshotHeparinIu)).toLocaleString('en-US')} IU` : '-'} |`,
+          `| Protamine Dose Snapshot (1:1) | ${protStarted && caseObj.protamineSnapshotMg !== null && caseObj.protamineSnapshotMg !== undefined ? `${fmtSummaryNum(caseObj.protamineSnapshotMg, 1)} mg (rounded ${caseObj.protamineSnapshotRounded10Mg ?? '-'} mg)` : '-'} |`,
+          `| Pre-Heparin Baseline ACT | ${baselineAct !== null ? `${baselineAct} s` : 'Not recorded'} |`,
+          `| Post-Protamine ACT | ${postProtAct !== null ? `${postProtAct} s` : 'Not recorded'} |`,
+          `| ACT Change (Post − Baseline) | ${actDelta !== null ? `${actDelta >= 0 ? '+' : ''}${actDelta} s (${actDeltaPct >= 0 ? '+' : ''}${actDeltaPct.toFixed(1)}%)` : '-'} |`,
+          '',
+          '## Heparin Administration & ACT Log',
+          '',
+        ];
+
+        const sortedDoses = sortDosesChronologically(caseObj.doses || []);
+        if (sortedDoses.length === 0) {
+          lines.push('_No heparin doses recorded._', '');
+        } else {
+          lines.push(
+            '| # | Time | Type | Dose (IU) | Pre-Dose ACT (s) | 3-Min Post-Dose ACT (s) | Note | Clinician |',
+            '| --- | --- | --- | --- | --- | --- | --- | --- |'
+          );
+          sortedDoses.forEach((item, idx) => {
+            const d = item.dose;
+            const preAct = Number.isFinite(Number(d.preActSec)) && Number(d.preActSec) > 0 ? `${Math.round(Number(d.preActSec))} s` : '-';
+            const postAct = Number.isFinite(Number(d.postActSec)) && Number(d.postActSec) > 0 ? `${Math.round(Number(d.postActSec))} s` : '-';
+            lines.push(
+              `| ${idx + 1} | ${escMdCell(fmtSummaryDateTime(d.administeredAt))} | ${escMdCell(getDoseTypeLabel(d.doseType))} | ${Math.round(Number(d.doseIu) || 0).toLocaleString('en-US')} | ${preAct} | ${postAct} | ${escMdCell(d.note || '-')} | ${escMdCell(fmtSummaryAuthor(d.recordedByName, d.recordedByRole))} |`
+            );
+          });
+          lines.push('');
+        }
+
+        lines.push(
+          '## CPB Operative Timings & Key Events',
+          '',
+          '| Interval | Duration |',
+          '| --- | --- |',
+          `| Heparin Loading Time | ${durations.heparinLoadingMs !== null ? fmtSummaryDateTime(durations.heparinLoadingMs) : '-'} |`,
+          `| Bypass Time | ${fmtSummaryDuration(durations.bypass)} |`,
+          `| Aortic Cross-Clamp Time | ${fmtSummaryDuration(durations.crossClamp)} |`,
+          `| Circulatory Arrest Time | ${fmtSummaryDuration(durations.circArrest)} |`,
+          `| ACP Time | ${fmtSummaryDuration(durations.acp)} |`,
+          ''
+        );
+
+        if (durations.sortedEvents.length === 0) {
+          lines.push('_No CPB key events recorded._', '');
+        } else {
+          lines.push('| # | Time | Event | Clinician |', '| --- | --- | --- | --- |');
+          durations.sortedEvents.forEach((ev, idx) => {
+            lines.push(
+              `| ${idx + 1} | ${escMdCell(fmtSummaryDateTime(ev.timestamp))} | ${escMdCell(EVENT_TYPE_LABELS[ev.eventType] || ev.eventType)} | ${escMdCell(fmtSummaryAuthor(ev.recordedByName, ev.recordedByRole))} |`
+            );
+          });
+          lines.push('');
+        }
+
+        lines.push('## Step-by-Step Strict Iterative PRODOSE Trace', '');
+        if (calc.steps.length === 0) {
+          lines.push('_No calculation intervals available._', '');
+        } else {
+          lines.push(
+            '| # | C0 (prev + dose) | dt (min) | t1/2 (min) | Fast Decay | Slow Decay | Ct (IU) |',
+            '| --- | --- | --- | --- | --- | --- | --- |'
+          );
+          calc.steps.forEach((s, idx) => {
+            lines.push(
+              `| ${idx + 1} | ${Math.round(s.cPrev)} + ${Math.round(s.dose.doseIu)} = ${Math.round(s.c0)} | ${s.dtMin.toFixed(2)} | ${s.tHalfMin.toFixed(2)} | ${s.fastDecay.toFixed(4)} | ${s.slowDecay.toFixed(4)} | ${Math.round(s.cEnd).toLocaleString('en-US')} |`
+            );
+          });
+          lines.push('');
+        }
+
+        if (calc.obesityCaution) {
+          lines.push('> Caution: Total body weight exceeds 120 kg; verify reversal clinically with ACT/TEG.', '');
+        }
+        lines.push('_Reference: Strict iterative PRODOSE 2-compartment model (Miles et al., PLoS Med 2021;18(6):e1003658). Confirm clinical reversal with ACT/TEG._');
+        return lines.join('\n');
+      }
+
+      function sanitizePdfText(value) {
+        return String(value ?? '')
+          .replace(/[·•]/g, '-')
+          .replace(/[–—−]/g, '-')
+          .replace(/²/g, '2')
+          .replace(/≥/g, '>=')
+          .replace(/≤/g, '<=')
+          .replace(/½/g, '1/2')
+          .replace(/Δ/g, 'd')
+          .replace(/×/g, 'x')
+          .replace(/≈/g, '~')
+          .replace(/[^\x20-\x7E]/g, ' ');
+      }
+
+      function pdfEscape(str) {
+        return sanitizePdfText(str)
+          .replace(/\\/g, '\\\\')
+          .replace(/\(/g, '\\(')
+          .replace(/\)/g, '\\)');
+      }
+
+      function wrapPdfLine(text, maxChars) {
+        const s = sanitizePdfText(text);
+        if (s.length <= maxChars) return [s];
+        const words = s.split(' ');
+        const out = [];
+        let line = '';
+        for (const w of words) {
+          if (!line) {
+            line = w;
+          } else if (line.length + 1 + w.length <= maxChars) {
+            line += ` ${w}`;
+          } else {
+            out.push(line);
+            line = w;
+          }
+        }
+        if (line) out.push(line);
+        return out;
+      }
+
+      function buildCaseSummaryPdfBytes(caseObj, evalTimeMs = Date.now()) {
+        const evalMs = toMs(evalTimeMs);
+        const safeEvalMs = Number.isFinite(evalMs) ? evalMs : Date.now();
+        const calc = calculateProdose({
+          sex: caseObj.sex,
+          heightCm: caseObj.heightCm,
+          tbwKg: caseObj.tbwKg,
+          doses: caseObj.doses || [],
+          evalTimeMs: safeEvalMs,
+        });
+        const durations = calculateCaseEventDurations(caseObj.events || [], safeEvalMs);
+        const baselineAct = getCaseBaselineActSec(caseObj);
+        const postProtAct =
+          caseObj.postProtamineActSec !== null &&
+          caseObj.postProtamineActSec !== undefined &&
+          Number.isFinite(Number(caseObj.postProtamineActSec)) &&
+          Number(caseObj.postProtamineActSec) > 0
+            ? Math.round(Number(caseObj.postProtamineActSec))
+            : null;
+        const actDelta = baselineAct !== null && postProtAct !== null ? postProtAct - baselineAct : null;
+        const actDeltaPct =
+          actDelta !== null && baselineAct > 0 ? (actDelta / baselineAct) * 100 : null;
+        const protStarted = Boolean(caseObj.protamineStartedAt);
+
+        const PAGE_W = 595;
+        const PAGE_H = 842;
+        const MARGIN = 40;
+        const pages = [];
+        let ops = [];
+        let y = 0;
+
+        function startPage(isFirst) {
+          ops = [];
+          if (isFirst) {
+            ops.push('0.043 0.478 0.459 rg', `0 ${PAGE_H - 76} ${PAGE_W} 76 re f`);
+            ops.push(
+              `BT /F2 17 Tf 1 1 1 rg ${MARGIN} ${PAGE_H - 36} Td (${pdfEscape('PRODOSE CPB - CASE SUMMARY')}) Tj ET`
+            );
+            ops.push(
+              `BT /F1 10 Tf 0.90 0.96 0.96 rg ${MARGIN} ${PAGE_H - 56} Td (${pdfEscape(`Pump #${caseObj.pumpNumber}  |  Generated ${fmtSummaryDateTime(Date.now())}`)}) Tj ET`
+            );
+            y = PAGE_H - 96;
+          } else {
+            ops.push(
+              `BT /F2 10 Tf 0.32 0.40 0.47 rg ${MARGIN} ${PAGE_H - 38} Td (${pdfEscape(`PRODOSE CPB Case Summary - Pump #${caseObj.pumpNumber} (cont.)`)}) Tj ET`
+            );
+            ops.push('0.86 0.89 0.92 RG 0.6 w', `${MARGIN} ${PAGE_H - 46} m ${PAGE_W - MARGIN} ${PAGE_H - 46} l S`);
+            y = PAGE_H - 68;
+          }
+          pages.push(ops);
+        }
+
+        function ensureSpace(heightNeeded) {
+          if (y - heightNeeded < 62) {
+            startPage(false);
+          }
+        }
+
+        function drawSectionHeading(title) {
+          ensureSpace(28);
+          y -= 6;
+          ops.push('0.114 0.373 0.655 RG 1.2 w', `${MARGIN} ${y - 4} m ${PAGE_W - MARGIN} ${y - 4} l S`);
+          ops.push(
+            `BT /F2 11 Tf 0.059 0.137 0.200 rg ${MARGIN} ${y} Td (${pdfEscape(title)}) Tj ET`
+          );
+          y -= 18;
+        }
+
+        function drawTextLine(text, { font = 'F1', size = 9, color = '0.059 0.137 0.200', indent = 0, step = 13, maxChars = 98 } = {}) {
+          const wrapped = wrapPdfLine(text, maxChars);
+          for (const part of wrapped) {
+            ensureSpace(step + 2);
+            ops.push(
+              `BT /${font} ${size} Tf ${color} rg ${MARGIN + indent} ${y} Td (${pdfEscape(part)}) Tj ET`
+            );
+            y -= step;
+          }
+        }
+
+        startPage(true);
+
+        // KPI highlight box
+        const boxTop = y;
+        ops.push('0.918 0.949 0.984 rg', `${MARGIN} ${boxTop - 52} ${PAGE_W - MARGIN * 2} 52 re f`);
+        ops.push('0.741 0.835 0.941 RG 0.8 w', `${MARGIN} ${boxTop - 52} ${PAGE_W - MARGIN * 2} 52 re S`);
+        const kpiHep = `${Math.round(protStarted && caseObj.protamineSnapshotHeparinIu != null ? Number(caseObj.protamineSnapshotHeparinIu) : calc.residualHeparinIu).toLocaleString('en-US')} IU`;
+        const kpiProt = `${fmtSummaryNum(protStarted && caseObj.protamineSnapshotMg != null ? Number(caseObj.protamineSnapshotMg) : calc.protamineMg, 1)} mg`;
+        const kpiRound = `${protStarted && caseObj.protamineSnapshotRounded10Mg != null ? caseObj.protamineSnapshotRounded10Mg : calc.protamineRounded10Mg} mg`;
+        const kpiAct = `${baselineAct !== null ? `${baselineAct}s` : '-'} -> ${postProtAct !== null ? `${postProtAct}s` : '-'}`;
+        const cols = [MARGIN + 12, MARGIN + 150, MARGIN + 280, MARGIN + 395];
+        const labels = [
+          protStarted ? 'FINAL HEPARIN (SNAPSHOT)' : 'RESIDUAL HEPARIN',
+          'PROTAMINE (1:1)',
+          'ROUNDED UP 10 MG',
+          'ACT (BASE -> POST)',
+        ];
+        const vals = [kpiHep, kpiProt, kpiRound, kpiAct];
+        for (let i = 0; i < 4; i += 1) {
+          ops.push(`BT /F2 7 Tf 0.32 0.40 0.47 rg ${cols[i]} ${boxTop - 18} Td (${pdfEscape(labels[i])}) Tj ET`);
+          ops.push(`BT /F2 12 Tf 0.059 0.137 0.200 rg ${cols[i]} ${boxTop - 37} Td (${pdfEscape(vals[i])}) Tj ET`);
+        }
+        y = boxTop - 68;
+
+        drawSectionHeading('1. Case Overview & Patient Parameters');
+        drawTextLine(`Remark: ${caseObj.pumpRemark || formatPumpRemark(caseObj.pumpNumber, caseObj.caseStartTime)}`);
+        drawTextLine(`Status: ${caseObj.status === 'completed' ? 'Completed' : 'Active'}   |   Mode: ${caseObj.timeMode === 'manual' ? 'Artificial Time' : 'Real-Time'}   |   Started: ${fmtSummaryDateTime(caseObj.caseStartTime)}`);
+        drawTextLine(`Created By: ${fmtSummaryAuthor(caseObj.createdByName, caseObj.createdByRole)}   |   Eval Time: ${fmtSummaryDateTime(safeEvalMs)}`);
+        drawTextLine(`Sex: ${caseObj.sex === 'female' ? 'Female' : 'Male'}   |   Height: ${fmtSummaryNum(caseObj.heightCm, 1)} cm   |   TBW: ${fmtSummaryNum(caseObj.tbwKg, 1)} kg   |   BSA (Du Bois): ${Number.isFinite(calc.bsaM2) ? `${fmtSummaryNum(calc.bsaM2, 2)} m2` : '-'}`);
+        drawTextLine(`Devine IBW: ${fmtSummaryNum(calc.ibwKg, 1)} kg   |   Effective Weight (Weff): ${fmtSummaryNum(calc.effectiveWeightKg, 1)} kg${calc.usedTbwCap ? ' (TBW < IBW cap)' : ''}`);
+        drawTextLine(`Total Heparin: ${Math.round(calc.totalHeparinIu).toLocaleString('en-US')} IU   |   Initial Dose: ${Math.round(calc.initialHeparinIu).toLocaleString('en-US')} IU   |   Current t1/2: ${fmtSummaryNum(calc.currentHalfLifeMin, 1)} min`);
+
+        drawSectionHeading('2. Protamine Reversal & Pre/Post-Bypass ACT Comparison');
+        drawTextLine(`Protamine Started: ${protStarted ? `${fmtSummaryDateTime(caseObj.protamineStartedAt)} by ${fmtSummaryAuthor(caseObj.protamineStartedByName, caseObj.protamineStartedByRole)}` : 'Not started'}`);
+        if (protStarted) {
+          drawTextLine(`Snapshot Residual Heparin: ${Math.round(Number(caseObj.protamineSnapshotHeparinIu) || 0).toLocaleString('en-US')} IU   |   Protamine 1:1: ${fmtSummaryNum(caseObj.protamineSnapshotMg, 1)} mg (rounded ${caseObj.protamineSnapshotRounded10Mg ?? '-'} mg)`);
+        }
+        drawTextLine(`Pre-Heparin Baseline ACT: ${baselineAct !== null ? `${baselineAct} s` : 'Not recorded'}   |   Post-Protamine ACT: ${postProtAct !== null ? `${postProtAct} s` : 'Not recorded'}`);
+        drawTextLine(`ACT Change (Post - Baseline): ${actDelta !== null ? `${actDelta >= 0 ? '+' : ''}${actDelta} s (${actDeltaPct >= 0 ? '+' : ''}${actDeltaPct.toFixed(1)}%)` : '-'}`);
+
+        drawSectionHeading('3. Heparin Administration & ACT Log');
+        const sortedDoses = sortDosesChronologically(caseObj.doses || []);
+        if (sortedDoses.length === 0) {
+          drawTextLine('No heparin doses recorded.', { color: '0.32 0.40 0.47' });
+        } else {
+          drawTextLine('Time              Type                   Dose(IU)  PreACT  3mACT  Clinician', { font: 'F3', size: 8, color: '0.32 0.40 0.47', step: 11, maxChars: 110 });
+          sortedDoses.forEach((item) => {
+            const d = item.dose;
+            const tStr = fmtSummaryDateTime(d.administeredAt).padEnd(18, ' ');
+            const tyStr = getDoseTypeLabel(d.doseType).slice(0, 21).padEnd(23, ' ');
+            const iuStr = String(Math.round(Number(d.doseIu) || 0)).padStart(8, ' ') + '  ';
+            const preStr = (Number.isFinite(Number(d.preActSec)) && Number(d.preActSec) > 0 ? `${Math.round(Number(d.preActSec))}s` : '-').padEnd(8, ' ');
+            const postStr = (Number.isFinite(Number(d.postActSec)) && Number(d.postActSec) > 0 ? `${Math.round(Number(d.postActSec))}s` : '-').padEnd(7, ' ');
+            const auth = fmtSummaryAuthor(d.recordedByName, d.recordedByRole).slice(0, 22);
+            drawTextLine(`${tStr}${tyStr}${iuStr}${preStr}${postStr}${auth}`, { font: 'F3', size: 7.5, step: 11, maxChars: 120 });
+            if (d.note) {
+              drawTextLine(`  Note: ${d.note}`, { font: 'F1', size: 7.5, color: '0.32 0.40 0.47', step: 10, maxChars: 105 });
+            }
+          });
+        }
+
+        drawSectionHeading('4. CPB Operative Timings & Key Events');
+        drawTextLine(`Heparin Loading: ${durations.heparinLoadingMs !== null ? fmtSummaryDateTime(durations.heparinLoadingMs) : '-'}   |   Bypass: ${fmtSummaryDuration(durations.bypass)}   |   Cross-Clamp: ${fmtSummaryDuration(durations.crossClamp)}`);
+        drawTextLine(`Circ. Arrest: ${fmtSummaryDuration(durations.circArrest)}   |   ACP: ${fmtSummaryDuration(durations.acp)}`);
+        if (durations.sortedEvents.length === 0) {
+          drawTextLine('No CPB key events recorded.', { color: '0.32 0.40 0.47' });
+        } else {
+          durations.sortedEvents.forEach((ev, idx) => {
+            drawTextLine(
+              `${idx + 1}. ${fmtSummaryDateTime(ev.timestamp)}  -  ${EVENT_TYPE_LABELS[ev.eventType] || ev.eventType}  (${fmtSummaryAuthor(ev.recordedByName, ev.recordedByRole)})`,
+              { font: 'F3', size: 7.5, step: 11, maxChars: 110 }
+            );
+          });
+        }
+
+        drawSectionHeading('5. Step-by-Step PRODOSE Trace');
+        if (calc.steps.length === 0) {
+          drawTextLine('No calculation intervals available.', { color: '0.32 0.40 0.47' });
+        } else {
+          drawTextLine('#   C0 (IU)         dt(m)   t1/2(m)   Fast     Slow     Ct (IU)', { font: 'F3', size: 8, color: '0.32 0.40 0.47', step: 11, maxChars: 110 });
+          calc.steps.forEach((s, idx) => {
+            const line = `${String(idx + 1).padEnd(4, ' ')}${String(Math.round(s.c0)).padEnd(16, ' ')}${s.dtMin.toFixed(1).padEnd(8, ' ')}${s.tHalfMin.toFixed(1).padEnd(10, ' ')}${s.fastDecay.toFixed(4).padEnd(9, ' ')}${s.slowDecay.toFixed(4).padEnd(9, ' ')}${Math.round(s.cEnd)}`;
+            drawTextLine(line, { font: 'F3', size: 7.5, step: 11, maxChars: 110 });
+          });
+        }
+
+        if (calc.obesityCaution) {
+          y -= 4;
+          drawTextLine('Caution: Total body weight exceeds 120 kg; verify reversal with ACT/TEG.', { font: 'F2', size: 8.5, color: '0.486 0.208 0.016' });
+        }
+
+        // Footers
+        const totalPages = pages.length;
+        for (let p = 0; p < totalPages; p += 1) {
+          pages[p].push('0.86 0.89 0.92 RG 0.5 w', `${MARGIN} 42 m ${PAGE_W - MARGIN} 42 l S`);
+          pages[p].push(
+            `BT /F1 7.5 Tf 0.45 0.52 0.58 rg ${MARGIN} 28 Td (${pdfEscape('Strict iterative PRODOSE model (Miles et al., PLoS Med 2021). Confirm reversal clinically with ACT/TEG.')}) Tj ET`
+          );
+          pages[p].push(
+            `BT /F1 7.5 Tf 0.45 0.52 0.58 rg ${PAGE_W - MARGIN - 54} 28 Td (${pdfEscape(`Page ${p + 1} of ${totalPages}`)}) Tj ET`
+          );
+        }
+
+        // Assemble PDF 1.4 objects
+        const objects = [];
+        const addObj = (body) => {
+          objects.push(body);
+          return objects.length;
+        };
+        const catalogId = addObj('');
+        const pagesId = addObj('');
+        const f1Id = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+        const f2Id = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
+        const f3Id = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>');
+
+        const pageIds = [];
+        const encoder = new TextEncoder();
+        for (const pOps of pages) {
+          const stream = pOps.join('\n');
+          const streamLen = encoder.encode(stream).length;
+          const contentId = addObj(`<< /Length ${streamLen} >>\nstream\n${stream}\nendstream`);
+          const pageId = addObj(
+            `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 ${f1Id} 0 R /F2 ${f2Id} 0 R /F3 ${f3Id} 0 R >> >> /Contents ${contentId} 0 R >>`
+          );
+          pageIds.push(pageId);
+        }
+
+        objects[catalogId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
+        objects[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pageIds.length} >>`;
+
+        let pdf = '%PDF-1.4\n';
+        const offsets = [0];
+        for (let i = 0; i < objects.length; i += 1) {
+          offsets.push(encoder.encode(pdf).length);
+          pdf += `${i + 1} 0 obj\n${objects[i]}\nendobj\n`;
+        }
+        const xrefPos = encoder.encode(pdf).length;
+        pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+        for (let i = 1; i <= objects.length; i += 1) {
+          pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+        }
+        pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefPos}\n%%EOF\n`;
+        return encoder.encode(pdf);
+      }
+
       // --- Standalone Storage, Sync & Routing ---
       // Update this constant and redeploy the app to change the department entry password.
       const APP_ACCESS_PASSWORD = 'pwhcardiac';
+      const DEFAULT_SCRIPT_URL =
+        'https://script.google.com/macros/s/AKfycbytF4YMWZrBGHkC1Avh6nWP-M3OO_Sdr7HkAn67ytbekuMX-TGblqNBb4978YMgo4qoKw/exec';
+      const DEFAULT_TEAM_PASSCODE = APP_ACCESS_PASSWORD;
+      const CUSTOM_URLS_KEY = 'prodose_custom_sync_urls_v1';
       const CASES_KEY = 'prodose_standalone_cases_v1';
       const LOGIN_KEY = 'prodose_standalone_login_v1';
       const ACK_ALERTS_KEY = 'prodose_ack_alerts_v1';
@@ -3480,7 +4641,7 @@ function doPost(e) {
       const VALID_SEX = new Set(['male', 'female']);
       const VALID_TIME_MODES = new Set(['realtime', 'manual']);
       const VALID_STATUSES = new Set(['active', 'completed']);
-      const VALID_DOSE_TYPES = new Set(['initial', 'prime', 'bolus']);
+      const VALID_DOSE_TYPE_SET = new Set(VALID_DOSE_TYPES);
       const VALID_ROLE_SET = new Set(VALID_ROLES);
       const VALID_EVENT_TYPE_SET = new Set(VALID_EVENT_TYPES);
 
@@ -3520,6 +4681,12 @@ function doPost(e) {
       function clampString(value, maxLen) {
         if (typeof value !== 'string') return '';
         return value.trim().slice(0, maxLen);
+      }
+
+      function toNullableNum(value) {
+        if (value === null || value === undefined || value === '') return null;
+        const n = Number(value);
+        return Number.isFinite(n) ? n : null;
       }
 
       function normalizeRole(value) {
@@ -3574,19 +4741,25 @@ function doPost(e) {
       }
 
       function normalizeIncomingCase(raw) {
-        const pCheck = validatePumpNumber(raw.pumpNumber);
-        const pumpNumber = pCheck.ok ? pCheck.pumpNumber : 0;
         const caseStartTime = safeIso(raw.caseStartTime, new Date().toISOString());
+        const pCheck = validatePumpNumber(
+          raw.pumpNumber,
+          raw.pumpPrefix || getFiscalYearPrefix(caseStartTime)
+        );
+        const pumpNumber = pCheck.ok ? pCheck.pumpNumber : getFiscalYearPrefix(caseStartTime) + '-0';
         const doses = Array.isArray(raw.doses)
           ? sortDoses(
               raw.doses.map((d) => ({
                 id: String(d.id || createId()),
-                doseType: VALID_DOSE_TYPES.has(String(d.doseType || '').toLowerCase())
+                doseType: VALID_DOSE_TYPE_SET.has(String(d.doseType || '').toLowerCase())
                   ? String(d.doseType).toLowerCase()
                   : 'bolus',
                 doseIu: Number(d.doseIu) || 0,
                 administeredAt: safeIso(d.administeredAt, caseStartTime),
                 note: clampString(String(d.note || ''), 200),
+                preActSec: toNullableNum(d.preActSec),
+                postActSec: toNullableNum(d.postActSec),
+                postActAt: d.postActAt ? safeIso(d.postActAt, null) : null,
                 recordedByName: clampString(String(d.recordedByName || ''), 80),
                 recordedByRole: normalizeRole(d.recordedByRole) || 'Perfusionist',
                 createdAt: safeIso(d.createdAt, caseStartTime),
@@ -3624,6 +4797,15 @@ function doPost(e) {
             ? Number(raw.residualHeparinIu)
             : undefined,
           protamineMg: Number.isFinite(Number(raw.protamineMg)) ? Number(raw.protamineMg) : undefined,
+          baselineActSec: toNullableNum(raw.baselineActSec),
+          protamineStartedAt: raw.protamineStartedAt ? safeIso(raw.protamineStartedAt, null) : null,
+          protamineSnapshotHeparinIu: toNullableNum(raw.protamineSnapshotHeparinIu),
+          protamineSnapshotMg: toNullableNum(raw.protamineSnapshotMg),
+          protamineSnapshotRounded10Mg: toNullableNum(raw.protamineSnapshotRounded10Mg),
+          protamineStartedByName: clampString(String(raw.protamineStartedByName || ''), 80),
+          protamineStartedByRole: normalizeRole(raw.protamineStartedByRole) || '',
+          postProtamineActSec: toNullableNum(raw.postProtamineActSec),
+          postProtamineActAt: raw.postProtamineActAt ? safeIso(raw.postProtamineActAt, null) : null,
           createdByName: clampString(String(raw.createdByName || ''), 80) || 'Team Member',
           createdByRole: normalizeRole(raw.createdByRole) || 'Perfusionist',
           doses,
@@ -3663,6 +4845,15 @@ function doPost(e) {
           crossClampMin: durations.crossClamp.hasEvents ? roundNum(durations.crossClamp.totalMin, 1) : '',
           circArrestMin: durations.circArrest.hasEvents ? roundNum(durations.circArrest.totalMin, 1) : '',
           acpMin: durations.acp.hasEvents ? roundNum(durations.acp.totalMin, 1) : '',
+          baselineActSec: getCaseBaselineActSec(caseObj),
+          protamineStartedAt: caseObj.protamineStartedAt || null,
+          protamineSnapshotHeparinIu: toNullableNum(caseObj.protamineSnapshotHeparinIu),
+          protamineSnapshotMg: toNullableNum(caseObj.protamineSnapshotMg),
+          protamineSnapshotRounded10Mg: toNullableNum(caseObj.protamineSnapshotRounded10Mg),
+          protamineStartedByName: clampString(String(caseObj.protamineStartedByName || ''), 80),
+          protamineStartedByRole: normalizeRole(caseObj.protamineStartedByRole) || '',
+          postProtamineActSec: toNullableNum(caseObj.postProtamineActSec),
+          postProtamineActAt: caseObj.postProtamineActAt || null,
         };
       }
 
@@ -3750,12 +4941,33 @@ function doPost(e) {
       }
 
       function loadSyncConfig() {
-        const raw = loadJson(SYNC_KEY, {});
+        const raw = loadJson(SYNC_KEY, null);
+        if (!raw || typeof raw !== 'object' || Object.keys(raw).length === 0) {
+          return {
+            scriptUrl: DEFAULT_SCRIPT_URL,
+            passcode: DEFAULT_TEAM_PASSCODE,
+            autoSyncSec: 10,
+            lastSyncedAt: null,
+            disconnected: false,
+          };
+        }
+        const disconnected = Boolean(raw.disconnected);
         return {
-          scriptUrl: typeof raw.scriptUrl === 'string' ? raw.scriptUrl : '',
-          passcode: typeof raw.passcode === 'string' ? raw.passcode : '',
+          scriptUrl:
+            typeof raw.scriptUrl === 'string'
+              ? raw.scriptUrl
+              : disconnected
+                ? ''
+                : DEFAULT_SCRIPT_URL,
+          passcode:
+            typeof raw.passcode === 'string'
+              ? raw.passcode
+              : disconnected
+                ? ''
+                : DEFAULT_TEAM_PASSCODE,
           autoSyncSec: Number.isFinite(Number(raw.autoSyncSec)) ? Number(raw.autoSyncSec) : 10,
           lastSyncedAt: typeof raw.lastSyncedAt === 'string' ? raw.lastSyncedAt : null,
+          disconnected,
         };
       }
 
@@ -3774,6 +4986,9 @@ function doPost(e) {
         currentCaseId: null,
         editingDoseId: null,
         editingEventId: null,
+        actPromptDoseId: null,
+        dismissedActPromptDoseIds: new Set(),
+        lastSelectedSyncUrl: DEFAULT_SCRIPT_URL,
         pendingPumpNumber: null,
         pendingMatches: [],
         syncConfig: loadSyncConfig(),
@@ -3835,9 +5050,7 @@ function doPost(e) {
       }
 
       function doseTypeLabel(type) {
-        if (type === 'initial') return 'Initial Loading';
-        if (type === 'prime') return 'Pump Prime';
-        return 'CPB Bolus';
+        return getDoseTypeLabel(type);
       }
 
       function formatAuthor(name, role) {
@@ -3897,6 +5110,14 @@ function doPost(e) {
 
         for (const d of caseObj.doses || []) {
           const id = `dose:${d.id || `${d.doseType}:${d.doseIu}:${d.administeredAt}`}`;
+          const actParts = [];
+          if (Number.isFinite(Number(d.preActSec)) && Number(d.preActSec) > 0) {
+            actParts.push(`Pre ACT ${Math.round(Number(d.preActSec))}s`);
+          }
+          if (Number.isFinite(Number(d.postActSec)) && Number(d.postActSec) > 0) {
+            actParts.push(`3m ACT ${Math.round(Number(d.postActSec))}s`);
+          }
+          const extraNote = [actParts.join(' · '), d.note || ''].filter(Boolean).join(' — ');
           raw.push({
             id,
             kind: 'dose',
@@ -3904,7 +5125,33 @@ function doPost(e) {
             timestampMs: Date.parse(d.administeredAt) || 0,
             timestampIso: d.administeredAt,
             message: `New ${doseTypeLabel(d.doseType)} (${formatNum(Math.round(d.doseIu))} IU) by ${formatAuthor(d.recordedByName, d.recordedByRole)} at ${formatAlertClock(d.administeredAt)}`,
-            note: d.note || '',
+            note: extraNote,
+          });
+        }
+
+        if (caseObj.protamineStartedAt) {
+          raw.push({
+            id: `protamine:${caseObj.protamineStartedAt}`,
+            kind: 'protamine',
+            badgeLabel: 'Protamine',
+            timestampMs: Date.parse(caseObj.protamineStartedAt) || 0,
+            timestampIso: caseObj.protamineStartedAt,
+            message: `Protamine started (${formatNum(Number(caseObj.protamineSnapshotMg) || 0, 1)} mg for ${formatNum(Math.round(Number(caseObj.protamineSnapshotHeparinIu) || 0))} IU) by ${formatAuthor(caseObj.protamineStartedByName, caseObj.protamineStartedByRole)} at ${formatAlertClock(caseObj.protamineStartedAt)}`,
+            note: caseObj.protamineSnapshotRounded10Mg ? `Rounded up 10 mg: ${caseObj.protamineSnapshotRounded10Mg} mg` : '',
+          });
+        }
+
+        if (Number.isFinite(Number(caseObj.postProtamineActSec)) && Number(caseObj.postProtamineActSec) > 0) {
+          const baseAct = getCaseBaselineActSec(caseObj);
+          const ts = caseObj.postProtamineActAt || caseObj.protamineStartedAt || caseObj.updatedAt || caseObj.caseStartTime;
+          raw.push({
+            id: `post_act:${Math.round(Number(caseObj.postProtamineActSec))}:${ts}`,
+            kind: 'protamine',
+            badgeLabel: 'ACT Check',
+            timestampMs: Date.parse(ts) || 0,
+            timestampIso: ts,
+            message: `Post-protamine ACT recorded: ${Math.round(Number(caseObj.postProtamineActSec))} s at ${formatAlertClock(ts)}`,
+            note: baseAct !== null ? `Pre-heparin baseline ACT: ${baseAct} s` : '',
           });
         }
 
@@ -4150,6 +5397,8 @@ function doPost(e) {
         state.editingDoseId = null;
         state.editingEventId = null;
         $('alertsModal').classList.add('hidden');
+        $('actPromptModal').classList.add('hidden');
+        $('summaryModal').classList.add('hidden');
         if (window.location.hash) {
           window.location.hash = '';
         }
@@ -4312,6 +5561,10 @@ function doPost(e) {
       }
 
       function renderCasesList() {
+        const prefixEl = $('pumpPrefixInput');
+        if (prefixEl && document.activeElement !== prefixEl && !prefixEl.value) {
+          prefixEl.value = getFiscalYearPrefix();
+        }
         const activeCases = state.cases.filter((c) => c.status === 'active');
         const completedCases = state.cases.filter((c) => c.status === 'completed');
 
@@ -4341,7 +5594,7 @@ function doPost(e) {
               : 'No completed cases archived yet.';
           const sampleBtn =
             state.activeTab === 'active' && !q
-              ? '<button id="loadSampleBtn" class="btn btn-secondary btn-sm" type="button">Load Worked Example (Pump #42)</button>'
+              ? `<button id="loadSampleBtn" class="btn btn-secondary btn-sm" type="button">Load Worked Example (Pump #${escapeHtml(getFiscalYearPrefix())}-42)</button>`
               : '';
           listEl.innerHTML = `<div class="empty-state"><p>${escapeHtml(emptyMsg)}</p>${sampleBtn}</div>`;
           const sb = $('loadSampleBtn');
@@ -4538,12 +5791,14 @@ function doPost(e) {
               const c0Text = step ? `${formatNum(Math.round(step.c0))} IU` : '—';
               const thText = step ? `${formatNum(step.tHalfMin, 1)} min` : '—';
               const remText = step ? `${formatNum(Math.round(step.cEnd))} IU` : 'Excluded';
+              const actHtml = buildDoseActPillsHtml(d);
 
               return `
                 <tr class="${isFuture ? 'future-row' : ''}">
                   <td class="mono">${escapeHtml(formatShortDateTime(d.administeredAt))}</td>
                   <td><span class="dose-type-tag tag-${escapeHtml(d.doseType)}">${escapeHtml(doseTypeLabel(d.doseType))}</span></td>
                   <td class="num-col mono"><strong>${formatNum(Math.round(d.doseIu))}</strong> IU</td>
+                  <td>${actHtml || '<span class="muted small">—</span>'}</td>
                   <td class="num-col mono">${dtText}</td>
                   <td class="num-col mono">${c0Text}</td>
                   <td class="num-col mono">${thText}</td>
@@ -4567,6 +5822,7 @@ function doPost(e) {
               const dtText = step ? `${formatNum(step.dtMin, 1)}m` : 'After';
               const thText = step ? `${formatNum(step.tHalfMin, 1)}m` : '—';
               const remText = step ? `${formatNum(Math.round(step.cEnd))} IU` : 'Excluded';
+              const actHtml = buildDoseActPillsHtml(d);
 
               return `
                 <article class="dose-card ${isFuture ? 'future-row' : ''}">
@@ -4577,6 +5833,7 @@ function doPost(e) {
                     </div>
                     <span class="mono small muted">${escapeHtml(formatShortDateTime(d.administeredAt))}</span>
                   </div>
+                  ${actHtml ? `<div class="dose-card-act-row">${actHtml}</div>` : ''}
                   <div class="dose-card-metrics mono">
                     <div><span class="dose-card-metric-label">&Delta;t</span><strong>${dtText}</strong></div>
                     <div><span class="dose-card-metric-label">t<sub>&frac12;</sub></span><strong>${thText}</strong></div>
@@ -4602,6 +5859,7 @@ function doPost(e) {
                     <th>Time Given</th>
                     <th>Type</th>
                     <th class="num-col">Dose</th>
+                    <th>ACT Values</th>
                     <th class="num-col">Interval (&Delta;t)</th>
                     <th class="num-col">C<sub>0</sub> After</th>
                     <th class="num-col">t<sub>&frac12;</sub></th>
@@ -4621,6 +5879,13 @@ function doPost(e) {
           });
           wrap.querySelectorAll('[data-del-dose]').forEach((btn) => {
             btn.onclick = () => handleDeleteDose(btn.getAttribute('data-del-dose'));
+          });
+          wrap.querySelectorAll('[data-enter-act]').forEach((btn) => {
+            btn.onclick = () => {
+              const doseId = btn.getAttribute('data-enter-act');
+              const target = (caseObj.doses || []).find((x) => x.id === doseId);
+              if (target) openActPromptModal(caseObj, target);
+            };
           });
         }
 
@@ -4790,6 +6055,311 @@ function doPost(e) {
         });
       }
 
+      function buildDoseActPillsHtml(d) {
+        const parts = [];
+        const hasPre = Number.isFinite(Number(d.preActSec)) && Number(d.preActSec) > 0;
+        const hasPost = Number.isFinite(Number(d.postActSec)) && Number(d.postActSec) > 0;
+        if (hasPre) {
+          const preLabel = d.doseType === 'initial' ? 'Base' : 'Pre';
+          parts.push(`<span class="act-pill act-pill-neutral mono">${preLabel}: ${Math.round(Number(d.preActSec))}s</span>`);
+        }
+        if (hasPost) {
+          const val = Math.round(Number(d.postActSec));
+          const cls = val < 400 ? 'act-pill-low' : 'act-pill-ok';
+          parts.push(`<span class="act-pill ${cls} mono">3m: ${val}s${val < 400 ? ' &lt;400' : ''}</span>`);
+        } else if (d.doseType === 'initial' || d.doseType === 'supplemental') {
+          parts.push(`<button type="button" class="act-pill act-pill-pending mono" data-enter-act="${escapeHtml(d.id)}">+ 3m ACT</button>`);
+        }
+        return parts.join('');
+      }
+
+      function updateDoseFormActFields() {
+        const t = $('doseTypeInput').value;
+        const preField = $('dosePreActField');
+        const postField = $('dosePostActField');
+        const preLabel = $('dosePreActLabel');
+        const postLabel = $('dosePostActLabel');
+        if (t === 'initial') {
+          preField.classList.remove('hidden');
+          postField.classList.remove('hidden');
+          preLabel.textContent = 'Pre-Heparin Baseline ACT (s)';
+          postLabel.textContent = '3-Min Post-Loading ACT (s)';
+          $('dosePreActInput').placeholder = 'e.g. 125';
+        } else if (t === 'supplemental') {
+          preField.classList.remove('hidden');
+          postField.classList.remove('hidden');
+          preLabel.textContent = 'Pre-Supplemental ACT (s)';
+          postLabel.textContent = '3-Min Post-Supp. ACT (s)';
+          $('dosePreActInput').placeholder = 'e.g. 340';
+        } else if (t === 'bolus') {
+          preField.classList.remove('hidden');
+          postField.classList.add('hidden');
+          preLabel.textContent = 'Pre-Bolus ACT (s)';
+          $('dosePreActInput').placeholder = 'e.g. 385';
+          $('dosePostActInput').value = '';
+        } else {
+          preField.classList.add('hidden');
+          postField.classList.add('hidden');
+          $('dosePreActInput').value = '';
+          $('dosePostActInput').value = '';
+        }
+      }
+
+      function findPending3MinActDose(caseObj) {
+        if (!caseObj) return null;
+        const list = [...(caseObj.doses || [])]
+          .filter(
+            (d) =>
+              (d.doseType === 'initial' || d.doseType === 'supplemental') &&
+              !(Number.isFinite(Number(d.postActSec)) && Number(d.postActSec) > 0)
+          )
+          .sort((a, b) => Date.parse(b.administeredAt) - Date.parse(a.administeredAt));
+        return list[0] || null;
+      }
+
+      function updateActPromptThresholdUi() {
+        const val = Number($('actPromptValueInput').value);
+        const valid = Number.isFinite(val) && val > 0;
+        const isLow = valid && val < 400;
+        $('actLowSupplementalBox').classList.toggle('hidden', !isLow);
+        $('actPromptSaveAndSuppBtn').classList.toggle('hidden', !isLow);
+        $('actPromptOkBox').classList.toggle('hidden', !(valid && !isLow));
+      }
+
+      function openActPromptModal(caseObj, dose) {
+        if (!caseObj || !dose) return;
+        state.actPromptDoseId = dose.id;
+        $('actPromptModalTitle').textContent = `3-Min ACT Check · ${doseTypeLabel(dose.doseType)}`;
+        $('actPromptSummary').textContent = `${formatNum(Math.round(dose.doseIu))} IU given at ${formatShortDateTime(dose.administeredAt)}. Enter the 3-minute post-heparin ACT value (if < 400 s, you can immediately add a supplemental dose).`;
+        $('actPromptValueInput').value =
+          Number.isFinite(Number(dose.postActSec)) && Number(dose.postActSec) > 0
+            ? String(Math.round(Number(dose.postActSec)))
+            : '';
+        $('actSuppDoseIuInput').value = '5000';
+        $('actSuppTimeInput').value = formatDateTimeLocal(Date.now());
+        updateActPromptThresholdUi();
+        $('actPromptModal').classList.remove('hidden');
+        setTimeout(() => $('actPromptValueInput').focus(), 100);
+      }
+
+      function renderActTimerBanner(caseObj) {
+        const banner = $('actTimerBanner');
+        if (!banner) return;
+        const pending = findPending3MinActDose(caseObj);
+        if (!pending) {
+          banner.classList.add('hidden');
+          banner.innerHTML = '';
+          return;
+        }
+        const givenMs = Date.parse(pending.administeredAt);
+        const dueMs = givenMs + 3 * 60000;
+        const remainSec = Math.ceil((dueMs - Date.now()) / 1000);
+        const isDue = remainSec <= 0;
+
+        banner.classList.remove('hidden');
+        banner.classList.toggle('act-timer-due', isDue);
+        const countdownText = isDue
+          ? '3-minute ACT check DUE NOW'
+          : `3-min ACT check in ${Math.floor(remainSec / 60)}:${String(remainSec % 60).padStart(2, '0')}`;
+
+        banner.innerHTML = `
+          <span><strong>${escapeHtml(countdownText)}</strong> &middot; ${escapeHtml(doseTypeLabel(pending.doseType))} (${formatNum(Math.round(pending.doseIu))} IU)</span>
+          <button id="bannerEnterActBtn" class="btn ${isDue ? 'btn-primary' : 'btn-secondary'} btn-sm" type="button">Enter 3-Min ACT</button>
+        `;
+        $('bannerEnterActBtn').onclick = () => openActPromptModal(caseObj, pending);
+
+        if (
+          isDue &&
+          caseObj.timeMode === 'realtime' &&
+          !state.dismissedActPromptDoseIds.has(pending.id) &&
+          $('actPromptModal').classList.contains('hidden')
+        ) {
+          openActPromptModal(caseObj, pending);
+        }
+      }
+
+      function renderProtamineSection(caseObj, calc, evalMs) {
+        const started = Boolean(caseObj.protamineStartedAt);
+        $('protamineStatusBadge').textContent = started ? 'Started' : 'Not started';
+        $('protamineStatusBadge').className = started ? 'status-badge status-active' : 'chip';
+        $('resetProtamineBtn').classList.toggle('hidden', !started);
+        $('protamineSnapshotPanel').classList.toggle('hidden', !started);
+        $('startProtamineBtn').textContent = started ? 'Update Start Snapshot' : 'Start Protamine';
+
+        $('protamineReadyHint').textContent = `Live @ ${formatClock(evalMs)}: ${formatNum(Math.round(calc.residualHeparinIu))} IU → ${formatNum(calc.protamineMg, 1)} mg protamine (1:1)`;
+
+        if (started) {
+          $('protSnapshotTime').textContent = formatShortDateTime(caseObj.protamineStartedAt);
+          $('protSnapshotBy').textContent = formatAuthor(
+            caseObj.protamineStartedByName,
+            caseObj.protamineStartedByRole
+          );
+          $('protSnapshotHeparin').textContent = `${formatNum(Math.round(Number(caseObj.protamineSnapshotHeparinIu) || 0))} IU`;
+          $('protSnapshotDose').textContent = `${formatNum(Number(caseObj.protamineSnapshotMg) || 0, 1)} mg`;
+          $('protSnapshotRounded').textContent = `Rounded up 10 mg: ${formatNum(Number(caseObj.protamineSnapshotRounded10Mg) || 0)} mg`;
+        }
+
+        const baseAct = getCaseBaselineActSec(caseObj);
+        const postAct =
+          caseObj.postProtamineActSec !== null &&
+          caseObj.postProtamineActSec !== undefined &&
+          Number.isFinite(Number(caseObj.postProtamineActSec)) &&
+          Number(caseObj.postProtamineActSec) > 0
+            ? Math.round(Number(caseObj.postProtamineActSec))
+            : null;
+
+        if (document.activeElement !== $('baselineActInput')) {
+          $('baselineActInput').value = baseAct !== null ? String(baseAct) : '';
+        }
+        if (document.activeElement !== $('postProtamineActInput')) {
+          $('postProtamineActInput').value = postAct !== null ? String(postAct) : '';
+        }
+
+        $('compareBaselineAct').textContent = baseAct !== null ? `${baseAct} s` : '--';
+        $('comparePostProtAct').textContent = postAct !== null ? `${postAct} s` : '--';
+        $('comparePostProtActTime').textContent = caseObj.postProtamineActAt
+          ? formatShortDateTime(caseObj.postProtamineActAt)
+          : postAct !== null
+            ? 'Recorded'
+            : 'Not recorded';
+
+        const deltaCard = $('compareDeltaCard');
+        deltaCard.classList.remove('act-status-ok', 'act-status-warn');
+        if (baseAct !== null && postAct !== null) {
+          const diff = postAct - baseAct;
+          const pct = baseAct > 0 ? (diff / baseAct) * 100 : 0;
+          $('compareActDelta').textContent = `${diff >= 0 ? '+' : ''}${diff} s (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)`;
+          if (Math.abs(pct) <= 10 || Math.abs(diff) <= 15) {
+            deltaCard.classList.add('act-status-ok');
+            $('compareActStatus').textContent = 'Returned close to baseline ACT';
+          } else if (diff > 15) {
+            deltaCard.classList.add('act-status-warn');
+            $('compareActStatus').textContent = 'Above baseline — check residual heparin / consider ACT recheck';
+          } else {
+            deltaCard.classList.add('act-status-ok');
+            $('compareActStatus').textContent = 'Below pre-heparin baseline ACT';
+          }
+        } else {
+          $('compareActDelta').textContent = '--';
+          $('compareActStatus').textContent = 'Enter both ACT values to compare';
+        }
+      }
+
+      function downloadBlob(filename, blob) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          a.remove();
+          URL.revokeObjectURL(url);
+        }, 500);
+      }
+
+      function summaryFilenameBase(caseObj) {
+        const d = new Date(caseObj.caseStartTime || Date.now());
+        const pad = (n) => String(n).padStart(2, '0');
+        const stamp = Number.isNaN(d.getTime())
+          ? 'case'
+          : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        return `PRODOSE_Pump_${String(caseObj.pumpNumber).replace(/[^a-zA-Z0-9_-]/g, '_')}_${stamp}`;
+      }
+
+      function renderSummaryModal(caseObj) {
+        const evalMs = getEvalTimeMs(caseObj);
+        const calc = calculateProdose({
+          sex: caseObj.sex,
+          heightCm: caseObj.heightCm,
+          tbwKg: caseObj.tbwKg,
+          doses: caseObj.doses || [],
+          evalTimeMs: evalMs,
+        });
+        const durations = calculateCaseEventDurations(caseObj.events || [], evalMs);
+        const baseAct = getCaseBaselineActSec(caseObj);
+        const postAct =
+          caseObj.postProtamineActSec !== null &&
+          caseObj.postProtamineActSec !== undefined &&
+          Number.isFinite(Number(caseObj.postProtamineActSec)) &&
+          Number(caseObj.postProtamineActSec) > 0
+            ? Math.round(Number(caseObj.postProtamineActSec))
+            : null;
+        const actDiff = baseAct !== null && postAct !== null ? postAct - baseAct : null;
+        const protStarted = Boolean(caseObj.protamineStartedAt);
+
+        $('summaryModalTitle').textContent = `Case Summary · Pump #${caseObj.pumpNumber}`;
+        $('summaryModalSub').textContent = `${getRemark(caseObj)} · ${(caseObj.doses || []).length} dose(s), ${durations.sortedEvents.length} event(s)`;
+
+        const doseRows = (caseObj.doses || [])
+          .map(
+            (d) => `
+              <tr>
+                <td class="mono">${escapeHtml(formatShortDateTime(d.administeredAt))}</td>
+                <td>${escapeHtml(doseTypeLabel(d.doseType))}</td>
+                <td class="num-col mono">${formatNum(Math.round(d.doseIu))} IU</td>
+                <td class="mono">${d.preActSec ? `${Math.round(d.preActSec)}s` : '—'}</td>
+                <td class="mono">${d.postActSec ? `${Math.round(d.postActSec)}s` : '—'}</td>
+                <td>${escapeHtml(formatAuthor(d.recordedByName, d.recordedByRole))}</td>
+              </tr>
+            `
+          )
+          .join('');
+
+        const eventRows = durations.sortedEvents
+          .map(
+            (ev) => `
+              <tr>
+                <td class="mono">${escapeHtml(formatShortDateTime(ev.timestamp))}</td>
+                <td>${escapeHtml(EVENT_TYPE_LABELS[ev.eventType] || ev.eventType)}</td>
+                <td>${escapeHtml(formatAuthor(ev.recordedByName, ev.recordedByRole))}</td>
+              </tr>
+            `
+          )
+          .join('');
+
+        $('summaryPreviewWrap').innerHTML = `
+          <div class="summary-section">
+            <h3>Patient &amp; PRODOSE Parameters</h3>
+            <div class="summary-kv-grid">
+              <div><span class="summary-kv-label">Sex / Height / TBW</span><strong class="mono">${caseObj.sex === 'female' ? 'Female' : 'Male'} · ${formatNum(caseObj.heightCm, 1)} cm · ${formatNum(caseObj.tbwKg, 1)} kg</strong></div>
+              <div><span class="summary-kv-label">Devine IBW / W<sub>eff</sub></span><strong class="mono">${formatNum(calc.ibwKg, 1)} / ${formatNum(calc.effectiveWeightKg, 1)} kg</strong></div>
+              <div><span class="summary-kv-label">BSA (Du Bois)</span><strong class="mono">${Number.isFinite(calc.bsaM2) ? `${formatNum(calc.bsaM2, 2)} m²` : '—'}</strong></div>
+              <div><span class="summary-kv-label">Residual Heparin</span><strong class="mono text-teal">${formatNum(Math.round(calc.residualHeparinIu))} IU</strong></div>
+              <div><span class="summary-kv-label">Protamine (1:1)</span><strong class="mono text-cobalt">${formatNum(calc.protamineMg, 1)} mg (${formatNum(calc.protamineRounded10Mg)} mg)</strong></div>
+              <div><span class="summary-kv-label">Total / Initial Heparin</span><strong class="mono">${formatNum(Math.round(calc.totalHeparinIu))} / ${formatNum(Math.round(calc.initialHeparinIu))} IU</strong></div>
+            </div>
+          </div>
+
+          <div class="summary-section">
+            <h3>Protamine Reversal &amp; ACT Comparison</h3>
+            <div class="summary-kv-grid">
+              <div><span class="summary-kv-label">Protamine Started</span><strong class="mono">${protStarted ? escapeHtml(formatShortDateTime(caseObj.protamineStartedAt)) : 'Not started'}</strong></div>
+              <div><span class="summary-kv-label">Snapshot Heparin / Protamine</span><strong class="mono">${protStarted ? `${formatNum(Math.round(Number(caseObj.protamineSnapshotHeparinIu) || 0))} IU / ${formatNum(Number(caseObj.protamineSnapshotMg) || 0, 1)} mg` : '—'}</strong></div>
+              <div><span class="summary-kv-label">Pre-Heparin Baseline ACT</span><strong class="mono">${baseAct !== null ? `${baseAct} s` : '—'}</strong></div>
+              <div><span class="summary-kv-label">Post-Protamine ACT</span><strong class="mono">${postAct !== null ? `${postAct} s` : '—'}</strong></div>
+              <div><span class="summary-kv-label">Difference (Post − Base)</span><strong class="mono">${actDiff !== null ? `${actDiff >= 0 ? '+' : ''}${actDiff} s` : '—'}</strong></div>
+            </div>
+          </div>
+
+          <div class="summary-section">
+            <h3>Heparin Administration &amp; ACT Log</h3>
+            ${doseRows ? `<div class="summary-table-wrap"><table class="summary-table"><thead><tr><th>Time</th><th>Type</th><th class="num-col">Dose</th><th>Pre ACT</th><th>3m ACT</th><th>Clinician</th></tr></thead><tbody>${doseRows}</tbody></table></div>` : '<p class="muted small" style="margin:0">No doses logged.</p>'}
+          </div>
+
+          <div class="summary-section">
+            <h3>CPB Operative Timings &amp; Events</h3>
+            <div class="summary-kv-grid" style="margin-bottom:8px">
+              <div><span class="summary-kv-label">Bypass Time</span><strong class="mono">${durations.bypass.hasEvents ? formatEventDuration(durations.bypass.totalMs) : '—'}</strong></div>
+              <div><span class="summary-kv-label">Cross-Clamp Time</span><strong class="mono">${durations.crossClamp.hasEvents ? formatEventDuration(durations.crossClamp.totalMs) : '—'}</strong></div>
+              <div><span class="summary-kv-label">Circ. Arrest</span><strong class="mono">${durations.circArrest.hasEvents ? formatEventDuration(durations.circArrest.totalMs) : '—'}</strong></div>
+              <div><span class="summary-kv-label">ACP Time</span><strong class="mono">${durations.acp.hasEvents ? formatEventDuration(durations.acp.totalMs) : '—'}</strong></div>
+            </div>
+            ${eventRows ? `<div class="summary-table-wrap"><table class="summary-table"><thead><tr><th>Time</th><th>Event</th><th>Clinician</th></tr></thead><tbody>${eventRows}</tbody></table></div>` : '<p class="muted small" style="margin:0">No CPB key events logged.</p>'}
+          </div>
+        `;
+      }
+
       function renderAlertsModal(caseObj) {
         const { items, unreadCount } = buildCaseAlertItems(caseObj);
         $('alertsModalTitle').textContent = `Case Alerts · Pump #${caseObj.pumpNumber}`;
@@ -4816,7 +6386,7 @@ function doPost(e) {
                 <div class="alert-item-head">
                   <div class="alert-item-badges">
                     ${it.isNew ? '<span class="alert-new-pill">NEW</span>' : '<span class="alert-seen-pill">Acknowledged</span>'}
-                    <span class="ev-tag ${it.kind === 'dose' ? 'alert-cat-dose' : 'alert-cat-event'}">${escapeHtml(it.badgeLabel)}</span>
+                    <span class="ev-tag ${it.kind === 'dose' ? 'alert-cat-dose' : it.kind === 'protamine' ? 'alert-cat-protamine' : 'alert-cat-event'}">${escapeHtml(it.badgeLabel)}</span>
                   </div>
                   <span class="mono small muted">${escapeHtml(formatShortDateTime(it.timestampIso))}</span>
                 </div>
@@ -4891,6 +6461,8 @@ function doPost(e) {
 
         renderDecayChart(caseObj, evalMs);
         renderDoseTables(caseObj, calc);
+        renderActTimerBanner(caseObj);
+        renderProtamineSection(caseObj, calc, evalMs);
         renderEventTimersLive(caseObj, evalMs);
       }
 
@@ -4920,6 +6492,7 @@ function doPost(e) {
         $('manualStrip').classList.toggle('hidden', c.timeMode !== 'manual');
 
         syncFormInputsFromCase();
+        updateDoseFormActFields();
         renderCaseDetailLive(c);
         renderEventsLog(c);
         renderCaseAlertsBadge(c);
@@ -4967,6 +6540,7 @@ function doPost(e) {
         saveLocalCases([created, ...state.cases]);
         state.pendingPumpNumber = null;
         $('pumpInput').value = '';
+        $('pumpPrefixInput').value = getFiscalYearPrefix();
         navigateToCase(created.id);
 
         const syncRes = await syncMutationToSheet('createCase', {
@@ -4989,8 +6563,8 @@ function doPost(e) {
         const startIso = new Date(startMs).toISOString();
         const created = normalizeIncomingCase({
           id: createId(),
-          pumpNumber: 42,
-          pumpRemark: formatPumpRemark(42, startIso),
+          pumpNumber: `${getFiscalYearPrefix(startMs)}-42`,
+          pumpRemark: formatPumpRemark(`${getFiscalYearPrefix(startMs)}-42`, startIso),
           status: 'active',
           caseStartTime: startIso,
           timeMode: 'manual',
@@ -4998,6 +6572,7 @@ function doPost(e) {
           sex: 'male',
           heightCm: 175,
           tbwKg: 85,
+          baselineActSec: 122,
           createdByName: state.user.name,
           createdByRole: state.user.role,
           doses: [
@@ -5007,6 +6582,9 @@ function doPost(e) {
               doseIu: 26000,
               administeredAt: new Date(startMs).toISOString(),
               note: 'Pre-CPB loading dose',
+              preActSec: 122,
+              postActSec: 465,
+              postActAt: new Date(startMs + 3 * 60000).toISOString(),
               recordedByName: state.user.name,
               recordedByRole: state.user.role,
               createdAt: nowIso,
@@ -5028,7 +6606,8 @@ function doPost(e) {
               doseType: 'bolus',
               doseIu: 5000,
               administeredAt: new Date(startMs + 60 * 60000).toISOString(),
-              note: 'ACT 385s',
+              note: 'Top-up bolus',
+              preActSec: 385,
               recordedByName: state.user.name,
               recordedByRole: state.user.role,
               createdAt: nowIso,
@@ -5048,10 +6627,10 @@ function doPost(e) {
         render();
         showToast(
           syncRes.synced
-            ? 'Loaded worked example (Pump #42) & synced'
+            ? `Loaded worked example (Pump #${created.pumpNumber}) & synced`
             : syncRes.error
               ? 'Loaded locally (Sheet upload failed)'
-              : 'Loaded PRODOSE worked example (Pump #42)'
+              : `Loaded PRODOSE worked example (Pump #${created.pumpNumber})`
         );
       }
 
@@ -5097,9 +6676,9 @@ function doPost(e) {
         }, 400);
       }
 
-      async function addDoseToCurrentCase({ doseType, doseIu, administeredAt, note }) {
+      async function addDoseToCurrentCase({ doseType, doseIu, administeredAt, note, preActSec = null, postActSec = null, postActAt = null }) {
         const c = getCurrentCase();
-        if (!c || !state.user) return;
+        if (!c || !state.user) return null;
         const nowIso = new Date().toISOString();
         const dose = {
           id: createId(),
@@ -5107,13 +6686,21 @@ function doPost(e) {
           doseIu,
           administeredAt,
           note: clampString(note || '', 200),
+          preActSec: toNullableNum(preActSec),
+          postActSec: toNullableNum(postActSec),
+          postActAt: postActAt || (toNullableNum(postActSec) !== null ? nowIso : null),
           recordedByName: state.user.name,
           recordedByRole: state.user.role,
           createdAt: nowIso,
           updatedAt: nowIso,
         };
+        const nextBaseline =
+          dose.doseType === 'initial' && dose.preActSec !== null && !toNullableNum(c.baselineActSec)
+            ? dose.preActSec
+            : c.baselineActSec;
         const updated = {
           ...c,
+          baselineActSec: nextBaseline,
           doses: sortDoses([...(c.doses || []), dose]),
           updatedAt: nowIso,
         };
@@ -5134,6 +6721,10 @@ function doPost(e) {
             syncRes.synced ? ' & synced' : syncRes.error ? ' (local only)' : ''
           }`
         );
+        if ((doseType === 'initial' || doseType === 'supplemental') && dose.postActSec === null && c.timeMode === 'manual') {
+          openActPromptModal(getCurrentCase() || updated, dose);
+        }
+        return dose;
       }
 
       async function handleQuickDose(doseType, doseIu, note = '') {
@@ -5157,8 +6748,11 @@ function doPost(e) {
         if (!dose) return;
         state.editingDoseId = doseId;
         $('doseTypeInput').value = dose.doseType;
+        updateDoseFormActFields();
         $('doseIuInput').value = String(dose.doseIu);
         $('doseTimeInput').value = formatDateTimeLocal(dose.administeredAt);
+        $('dosePreActInput').value = dose.preActSec ? String(Math.round(Number(dose.preActSec))) : '';
+        $('dosePostActInput').value = dose.postActSec ? String(Math.round(Number(dose.postActSec))) : '';
         $('doseNoteInput').value = dose.note || '';
         $('doseSubmitBtn').textContent = 'Update Dose';
         $('doseCancelEditBtn').classList.remove('hidden');
@@ -5169,7 +6763,10 @@ function doPost(e) {
         const c = getCurrentCase();
         state.editingDoseId = null;
         $('doseTypeInput').value = 'bolus';
+        updateDoseFormActFields();
         $('doseIuInput').value = '';
+        $('dosePreActInput').value = '';
+        $('dosePostActInput').value = '';
         $('doseNoteInput').value = '';
         $('doseTimeInput').value = formatDateTimeLocal(
           c && c.timeMode === 'manual' ? c.caseStartTime : Date.now()
@@ -5264,15 +6861,68 @@ function doPost(e) {
       }
 
       // --- Sheet Sync Modal ---
+      function loadCustomSyncUrls() {
+        const parsed = loadJson(CUSTOM_URLS_KEY, []);
+        return Array.isArray(parsed)
+          ? parsed.filter((u) => typeof u === 'string' && u.trim() && u !== DEFAULT_SCRIPT_URL)
+          : [];
+      }
+
+      function saveCustomSyncUrls(urls) {
+        try {
+          localStorage.setItem(CUSTOM_URLS_KEY, JSON.stringify([...new Set(urls)]));
+        } catch {
+          // ignore storage errors
+        }
+      }
+
+      function renderSyncUrlOptions(selectedUrl) {
+        const sel = $('syncUrlSelect');
+        const customs = loadCustomSyncUrls();
+        const target = selectedUrl || DEFAULT_SCRIPT_URL;
+        if (target && target !== DEFAULT_SCRIPT_URL && !customs.includes(target)) {
+          customs.push(target);
+          saveCustomSyncUrls(customs);
+        }
+        const opts = [
+          `<option value="${escapeHtml(DEFAULT_SCRIPT_URL)}">Default PWH Google Sheet</option>`,
+          ...customs.map(
+            (u, idx) => `<option value="${escapeHtml(u)}">Custom URL #${idx + 1} (${escapeHtml(u.slice(0, 38))}…)</option>`
+          ),
+          '<option value="__add_new__">+ Add New URL…</option>',
+        ];
+        sel.innerHTML = opts.join('');
+        sel.value = target;
+        state.lastSelectedSyncUrl = sel.value;
+        $('syncSelectedUrlPreview').textContent = sel.value;
+      }
+
+      function updatePasscodeUi() {
+        const mode = $('syncPasscodeSelect').value;
+        const input = $('syncPasscodeInput');
+        input.classList.toggle('hidden', mode !== '__custom__');
+        if (mode === '__default__') {
+          $('passcodeHint').textContent = 'Uses the preset department team passcode.';
+        } else if (mode === '__custom__') {
+          $('passcodeHint').textContent = 'Enter a custom team passcode configured in your Apps Script.';
+        } else {
+          $('passcodeHint').textContent = 'Connect without a passcode (only if TEAM_PASSCODE is blank).';
+        }
+      }
+
       function openSyncModal() {
-        $('syncUrlInput').value = state.syncConfig.scriptUrl || '';
-        $('syncPasscodeInput').value = '';
-        const hasPass = Boolean(state.syncConfig.passcode);
-        $('passcodeHint').textContent = hasPass
-          ? 'A passcode is saved. Leave blank to keep it.'
-          : '';
-        $('clearPasscodeWrap').classList.toggle('hidden', !hasPass);
-        $('clearPasscodeCheck').checked = false;
+        renderSyncUrlOptions(state.syncConfig.scriptUrl || DEFAULT_SCRIPT_URL);
+        if (state.syncConfig.passcode === '') {
+          $('syncPasscodeSelect').value = state.syncConfig.disconnected ? '__default__' : '__none__';
+          $('syncPasscodeInput').value = '';
+        } else if (state.syncConfig.passcode === DEFAULT_TEAM_PASSCODE) {
+          $('syncPasscodeSelect').value = '__default__';
+          $('syncPasscodeInput').value = '';
+        } else {
+          $('syncPasscodeSelect').value = '__custom__';
+          $('syncPasscodeInput').value = state.syncConfig.passcode;
+        }
+        updatePasscodeUi();
         $('syncIntervalSelect').value = String(state.syncConfig.autoSyncSec ?? 10);
         $('syncDisconnectBtn').classList.toggle('hidden', !state.syncConfig.scriptUrl);
         $('syncModalError').classList.add('hidden');
@@ -5388,17 +7038,17 @@ function doPost(e) {
           };
         });
 
-        // Pump Number Check (0-1000)
+        // Pump Number Check (fiscal year prefix + 0-9999)
         $('pumpCheckForm').addEventListener('submit', (e) => {
           e.preventDefault();
-          const check = validatePumpNumber($('pumpInput').value);
+          const check = validatePumpNumber($('pumpInput').value, $('pumpPrefixInput').value);
           if (!check.ok) {
             showToast(check.error);
             return;
           }
           state.pendingPumpNumber = check.pumpNumber;
           state.pendingMatches = state.cases.filter(
-            (c) => Number(c.pumpNumber) === check.pumpNumber
+            (c) => String(c.pumpNumber) === check.pumpNumber
           );
           renderPumpPrompt();
         });
@@ -5445,6 +7095,166 @@ function doPost(e) {
           patchCurrentCase({ status: next });
           showToast(next === 'completed' ? 'Case marked completed' : 'Case reopened');
         };
+
+        // Case Summary Modal & Exports
+        const closeSummaryModal = () => $('summaryModal').classList.add('hidden');
+        $('caseSummaryBtn').onclick = () => {
+          const c = getCurrentCase();
+          if (!c) return;
+          renderSummaryModal(c);
+          $('summaryModal').classList.remove('hidden');
+        };
+        $('summaryCloseBtn').onclick = closeSummaryModal;
+        $('summaryModal').addEventListener('click', (e) => {
+          if (e.target === $('summaryModal')) closeSummaryModal();
+        });
+        $('exportSummaryMdBtn').onclick = () => {
+          const c = getCurrentCase();
+          if (!c) return;
+          const md = buildCaseSummaryMarkdown(c, getEvalTimeMs(c));
+          downloadBlob(`${summaryFilenameBase(c)}.md`, new Blob([md], { type: 'text/markdown;charset=utf-8' }));
+          showToast('Exported Markdown summary');
+        };
+        $('exportSummaryPdfBtn').onclick = () => {
+          const c = getCurrentCase();
+          if (!c) return;
+          const pdfBytes = buildCaseSummaryPdfBytes(c, getEvalTimeMs(c));
+          downloadBlob(`${summaryFilenameBase(c)}.pdf`, new Blob([pdfBytes], { type: 'application/pdf' }));
+          showToast('Exported PDF summary');
+        };
+
+        // Start Protamine & ACT Comparison
+        $('startProtamineBtn').onclick = async () => {
+          const c = getCurrentCase();
+          if (!c || !state.user) return;
+          const evalMs = getEvalTimeMs(c);
+          const calc = calculateProdose({
+            sex: c.sex,
+            heightCm: c.heightCm,
+            tbwKg: c.tbwKg,
+            doses: c.doses || [],
+            evalTimeMs: evalMs,
+          });
+          await patchCurrentCase({
+            protamineStartedAt: new Date(evalMs).toISOString(),
+            protamineSnapshotHeparinIu: Math.round(calc.residualHeparinIu),
+            protamineSnapshotMg: roundNum(calc.protamineMg, 1),
+            protamineSnapshotRounded10Mg: calc.protamineRounded10Mg,
+            protamineStartedByName: state.user.name,
+            protamineStartedByRole: state.user.role,
+          });
+          showToast(`Protamine started: ${formatNum(calc.protamineMg, 1)} mg (1:1)`);
+        };
+        $('resetProtamineBtn').onclick = async () => {
+          await patchCurrentCase({
+            protamineStartedAt: null,
+            protamineSnapshotHeparinIu: null,
+            protamineSnapshotMg: null,
+            protamineSnapshotRounded10Mg: null,
+            protamineStartedByName: '',
+            protamineStartedByRole: '',
+          });
+          showToast('Protamine snapshot cleared');
+        };
+        $('protamineActForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const baseRaw = $('baselineActInput').value.trim();
+          const postRaw = $('postProtamineActInput').value.trim();
+          const baselineActSec = baseRaw === '' ? null : Number(baseRaw);
+          const postProtamineActSec = postRaw === '' ? null : Number(postRaw);
+          if (baselineActSec !== null && (!Number.isFinite(baselineActSec) || baselineActSec < 1 || baselineActSec > 3000)) {
+            showToast('Enter a valid baseline ACT (1–3000 s).');
+            return;
+          }
+          if (postProtamineActSec !== null && (!Number.isFinite(postProtamineActSec) || postProtamineActSec < 1 || postProtamineActSec > 3000)) {
+            showToast('Enter a valid post-protamine ACT (1–3000 s).');
+            return;
+          }
+          await patchCurrentCase({
+            baselineActSec: baselineActSec !== null ? Math.round(baselineActSec) : null,
+            postProtamineActSec: postProtamineActSec !== null ? Math.round(postProtamineActSec) : null,
+            postProtamineActAt: postProtamineActSec !== null ? new Date().toISOString() : null,
+          });
+          showToast('ACT comparison values saved');
+        });
+
+        // 3-Minute ACT Prompt Modal
+        const closeActPrompt = (dismiss = false) => {
+          if (dismiss && state.actPromptDoseId) {
+            state.dismissedActPromptDoseIds.add(state.actPromptDoseId);
+          }
+          $('actPromptModal').classList.add('hidden');
+        };
+        $('actPromptCloseBtn').onclick = () => closeActPrompt(true);
+        $('actPromptLaterBtn').onclick = () => closeActPrompt(true);
+        $('actPromptValueInput').addEventListener('input', updateActPromptThresholdUi);
+
+        async function submitActPrompt(addSupplemental) {
+          const c = getCurrentCase();
+          const doseId = state.actPromptDoseId;
+          if (!c || !doseId || !state.user) return;
+          const actVal = Number($('actPromptValueInput').value);
+          if (!Number.isFinite(actVal) || actVal < 1 || actVal > 3000) {
+            showToast('Enter a valid ACT value (1–3000 s).');
+            return;
+          }
+          const existing = (c.doses || []).find((d) => d.id === doseId);
+          if (!existing) {
+            closeActPrompt(false);
+            return;
+          }
+          const nowIso = new Date().toISOString();
+          const updatedDose = {
+            ...existing,
+            postActSec: Math.round(actVal),
+            postActAt: nowIso,
+            updatedAt: nowIso,
+          };
+          const updated = {
+            ...c,
+            doses: sortDoses((c.doses || []).map((d) => (d.id === doseId ? updatedDose : d))),
+            updatedAt: nowIso,
+          };
+          saveLocalCases(state.cases.map((item) => (item.id === c.id ? updated : item)));
+          state.dismissedActPromptDoseIds.add(doseId);
+          const summary = summarizeCaseForSheet(updated);
+          await syncMutationToSheet('updateDose', {
+            caseId: updated.id,
+            pumpNumber: updated.pumpNumber,
+            pumpRemark: summary.pumpRemark,
+            dose: updatedDose,
+            case: summary,
+          });
+
+          if (addSupplemental) {
+            const suppIu = Number($('actSuppDoseIuInput').value);
+            const suppTime = parseDateTimeLocal($('actSuppTimeInput').value) || new Date().toISOString();
+            if (!Number.isFinite(suppIu) || suppIu <= 0) {
+              showToast('Enter a valid supplemental heparin dose (IU).');
+              return;
+            }
+            closeActPrompt(false);
+            await addDoseToCurrentCase({
+              doseType: 'supplemental',
+              doseIu: suppIu,
+              administeredAt: suppTime,
+              note: `3-min ACT ${Math.round(actVal)}s (<400s)`,
+              preActSec: Math.round(actVal),
+            });
+          } else {
+            closeActPrompt(false);
+            render();
+            showToast(`Saved 3-min ACT: ${Math.round(actVal)} s`);
+          }
+        }
+
+        $('actPromptForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          submitActPrompt(false);
+        });
+        $('actPromptSaveAndSuppBtn').onclick = () => submitActPrompt(true);
+
+        $('doseTypeInput').addEventListener('change', updateDoseFormActFields);
 
         // Case Alerts Modal
         const closeAlertsModal = () => $('alertsModal').classList.add('hidden');
@@ -5517,6 +7327,11 @@ function doPost(e) {
           const doseType = $('doseTypeInput').value;
           const administeredAt = parseDateTimeLocal($('doseTimeInput').value);
           const note = $('doseNoteInput').value.trim();
+          const preRaw = $('dosePreActInput').value.trim();
+          const postRaw = $('dosePostActInput').value.trim();
+          const preActSec = preRaw === '' ? null : Number(preRaw);
+          const postActSec = postRaw === '' ? null : Number(postRaw);
+          const postActAt = postActSec !== null ? new Date().toISOString() : null;
 
           if (!Number.isFinite(doseIu) || doseIu <= 0) {
             showToast('Enter a valid heparin dose in IU.');
@@ -5524,6 +7339,14 @@ function doPost(e) {
           }
           if (!administeredAt) {
             showToast('Enter a valid administration date/time.');
+            return;
+          }
+          if (preActSec !== null && (!Number.isFinite(preActSec) || preActSec < 1 || preActSec > 3000)) {
+            showToast('Enter a valid Pre-Dose ACT (1–3000 s).');
+            return;
+          }
+          if (postActSec !== null && (!Number.isFinite(postActSec) || postActSec < 1 || postActSec > 3000)) {
+            showToast('Enter a valid 3-Min Post-Dose ACT (1–3000 s).');
             return;
           }
 
@@ -5539,10 +7362,18 @@ function doPost(e) {
               doseIu,
               administeredAt,
               note: clampString(note, 200),
+              preActSec: preActSec !== null ? Math.round(preActSec) : null,
+              postActSec: postActSec !== null ? Math.round(postActSec) : null,
+              postActAt: postActSec !== null ? existing.postActAt || postActAt : null,
               updatedAt: new Date().toISOString(),
             };
+            const nextBaseline =
+              updatedDose.doseType === 'initial' && updatedDose.preActSec !== null && !toNullableNum(c.baselineActSec)
+                ? updatedDose.preActSec
+                : c.baselineActSec;
             const updated = {
               ...c,
+              baselineActSec: nextBaseline,
               doses: sortDoses(
                 (c.doses || []).map((d) => (d.id === existing.id ? updatedDose : d))
               ),
@@ -5564,7 +7395,15 @@ function doPost(e) {
             showToast(syncRes.synced ? 'Dose updated & synced' : syncRes.error ? 'Updated locally only' : 'Dose updated');
           } else {
             resetDoseForm();
-            await addDoseToCurrentCase({ doseType, doseIu, administeredAt, note });
+            await addDoseToCurrentCase({
+              doseType,
+              doseIu,
+              administeredAt,
+              note,
+              preActSec: preActSec !== null ? Math.round(preActSec) : null,
+              postActSec: postActSec !== null ? Math.round(postActSec) : null,
+              postActAt,
+            });
           }
         });
 
@@ -5574,13 +7413,57 @@ function doPost(e) {
         $('syncCloseBtn').onclick = closeSyncModal;
         $('copyScriptBtn').onclick = copyCodeGs;
         $('downloadScriptBtn').onclick = downloadCodeGs;
+        $('syncPasscodeSelect').addEventListener('change', updatePasscodeUi);
+
+        const closeAddUrlModal = (restore = true) => {
+          $('addUrlModal').classList.add('hidden');
+          $('addUrlError').classList.add('hidden');
+          if (restore) {
+            $('syncUrlSelect').value = state.lastSelectedSyncUrl || DEFAULT_SCRIPT_URL;
+            $('syncSelectedUrlPreview').textContent = $('syncUrlSelect').value;
+          }
+        };
+        $('syncUrlSelect').addEventListener('change', () => {
+          const val = $('syncUrlSelect').value;
+          if (val === '__add_new__') {
+            $('newSyncUrlInput').value = '';
+            $('addUrlError').classList.add('hidden');
+            $('addUrlModal').classList.remove('hidden');
+            setTimeout(() => $('newSyncUrlInput').focus(), 80);
+          } else {
+            state.lastSelectedSyncUrl = val;
+            $('syncSelectedUrlPreview').textContent = val;
+          }
+        });
+        $('addUrlCloseBtn').onclick = () => closeAddUrlModal(true);
+        $('addUrlCancelBtn').onclick = () => closeAddUrlModal(true);
+        $('addUrlForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const urlCheck = validateSyncUrl($('newSyncUrlInput').value);
+          if (!urlCheck.ok || !urlCheck.url) {
+            $('addUrlError').textContent = urlCheck.error || 'Enter a valid Google Apps Script Web App URL.';
+            $('addUrlError').classList.remove('hidden');
+            return;
+          }
+          const customs = loadCustomSyncUrls();
+          if (urlCheck.url !== DEFAULT_SCRIPT_URL && !customs.includes(urlCheck.url)) {
+            customs.push(urlCheck.url);
+            saveCustomSyncUrls(customs);
+          }
+          renderSyncUrlOptions(urlCheck.url);
+          closeAddUrlModal(false);
+          showToast('New Apps Script URL added');
+        });
 
         $('syncForm').addEventListener('submit', async (e) => {
           e.preventDefault();
           const errBox = $('syncModalError');
           errBox.classList.add('hidden');
 
-          const urlCheck = validateSyncUrl($('syncUrlInput').value);
+          const selectedUrl = $('syncUrlSelect').value;
+          const urlCheck = validateSyncUrl(
+            selectedUrl === '__add_new__' ? state.lastSelectedSyncUrl : selectedUrl
+          );
           if (!urlCheck.ok) {
             errBox.textContent = urlCheck.error;
             errBox.classList.remove('hidden');
@@ -5588,13 +7471,13 @@ function doPost(e) {
           }
 
           const autoSyncSec = Number($('syncIntervalSelect').value);
-          const clearPass = $('clearPasscodeCheck').checked;
-          const enteredPass = $('syncPasscodeInput').value;
-          const nextPasscode = clearPass
-            ? ''
-            : enteredPass !== ''
-              ? enteredPass
-              : state.syncConfig.passcode;
+          const passMode = $('syncPasscodeSelect').value;
+          const nextPasscode =
+            passMode === '__default__'
+              ? DEFAULT_TEAM_PASSCODE
+              : passMode === '__custom__'
+                ? $('syncPasscodeInput').value
+                : '';
 
           if (!urlCheck.url) {
             state.syncConfig = {
@@ -5602,6 +7485,7 @@ function doPost(e) {
               passcode: '',
               autoSyncSec,
               lastSyncedAt: new Date().toISOString(),
+              disconnected: true,
             };
             saveSyncConfig();
             state.lastSyncError = '';
@@ -5629,6 +7513,7 @@ function doPost(e) {
               passcode: nextPasscode,
               autoSyncSec,
               lastSyncedAt: result.updatedAt,
+              disconnected: false,
             };
             saveSyncConfig();
             saveLocalCases(result.cases);
@@ -5650,6 +7535,7 @@ function doPost(e) {
             ...state.syncConfig,
             scriptUrl: '',
             passcode: '',
+            disconnected: true,
           };
           saveSyncConfig();
           state.lastSyncError = '';
@@ -5707,6 +7593,8 @@ function doPost(e) {
           const c = getCurrentCase();
           if (c && c.timeMode === 'realtime') {
             renderCaseDetailLive(c);
+          } else if (c) {
+            renderActTimerBanner(c);
           } else if (!state.currentCaseId && state.activeTab === 'active') {
             renderCasesList();
           }

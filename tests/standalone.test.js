@@ -148,16 +148,17 @@ test('extracted PRODOSE engine functions pass benchmark, weight cap, obesity, an
   assert.equal(obese.obesityCaution, true);
 
   // Pump number validation & remark formatting
-  assert.equal(validatePumpNumber(0).ok, true);
-  assert.equal(validatePumpNumber(42).ok, true);
-  assert.equal(validatePumpNumber(1000).ok, true);
+  assert.equal(validatePumpNumber(0, '2627').ok, true);
+  assert.equal(validatePumpNumber(42, '2627').pumpNumber, '2627-42');
+  assert.equal(validatePumpNumber('2627-0042').pumpNumber, '2627-42');
+  assert.equal(validatePumpNumber(9999, '2728').pumpNumber, '2728-9999');
   assert.equal(validatePumpNumber(-1).ok, false);
-  assert.equal(validatePumpNumber(1001).ok, false);
+  assert.equal(validatePumpNumber(10000).ok, false);
   assert.equal(validatePumpNumber(12.5).ok, false);
   assert.equal(validatePumpNumber('abc').ok, false);
 
-  const remark = formatPumpRemark(42, '2026-12-28T08:15:00');
-  assert.match(remark, /^Pump #42 · \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
+  const remark = formatPumpRemark('2627-42', '2026-12-28T08:15:00');
+  assert.match(remark, /^Pump #2627-42 · \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
 });
 
 test('standalone HTML includes iPhone and mobile UX optimizations', () => {
@@ -326,4 +327,91 @@ test('per-case event alerts modal and orange CPB key events theme are configured
   for (const symbol of ['ACK_ALERTS_KEY', 'buildCaseAlertItems', 'acknowledgeAllCaseAlerts', 'renderCaseAlertsBadge']) {
     assert.ok(mainScript.includes(symbol), `Missing ${symbol} in standalone script`);
   }
+});
+
+test('sync URL/passcode dropdowns, Code.gs shift cipher, 2-part pump, ACT 3-min popup, Start Protamine, and Summary PDF/MD are wired', () => {
+  const html = readStandalone();
+  const mainScript = extractMainScript(html);
+  const embeddedGs = extractAppsScript(html);
+
+  const requiredIds = [
+    'id="syncUrlSelect"',
+    'id="addUrlModal"',
+    'id="newSyncUrlInput"',
+    'id="syncPasscodeSelect"',
+    'id="pumpPrefixInput"',
+    'id="dosePreActInput"',
+    'id="dosePostActInput"',
+    'id="actTimerBanner"',
+    'id="actPromptModal"',
+    'id="actLowSupplementalBox"',
+    'id="actPromptSaveAndSuppBtn"',
+    'id="protamineSectionCard"',
+    'id="startProtamineBtn"',
+    'id="baselineActInput"',
+    'id="postProtamineActInput"',
+    'id="compareBaselineAct"',
+    'id="caseSummaryBtn"',
+    'id="summaryModal"',
+    'id="exportSummaryMdBtn"',
+    'id="exportSummaryPdfBtn"',
+  ];
+  for (const tok of requiredIds) {
+    assert.ok(html.includes(tok), `Missing ${tok} in prodose-cpb.html`);
+  }
+
+  assert.ok(
+    html.includes('https://script.google.com/macros/s/AKfycbytF4YMWZrBGHkC1Avh6nWP-M3OO_Sdr7HkAn67ytbekuMX-TGblqNBb4978YMgo4qoKw/exec'),
+    'Default Apps Script Web App URL must be embedded'
+  );
+  assert.ok(html.includes('max="9999"'), '#pumpInput must allow up to 9999');
+
+  // Verify Code.gs default passcode and reversible +1 shift cipher in VM
+  assert.ok(embeddedGs.includes("const TEAM_PASSCODE = 'pwhcardiac';"), 'Code.gs must default TEAM_PASSCODE');
+  assert.ok(embeddedGs.includes("setNumberFormat('@')"), 'Code.gs must force plain text cell format for encrypted values');
+
+  const gsSandbox = {};
+  vm.createContext(gsSandbox);
+  vm.runInContext(
+    `${embeddedGs}\nthis.__gs = { encodeSheetCell, decodeSheetCell, shiftAlnum, CASE_HEADERS, DOSE_HEADERS };`,
+    gsSandbox
+  );
+  const { encodeSheetCell, decodeSheetCell, shiftAlnum, CASE_HEADERS, DOSE_HEADERS } = gsSandbox.__gs;
+  assert.equal(shiftAlnum('123abcXYZ90', 1), '234bcdYZA01');
+  assert.equal(encodeSheetCell('2627-42'), '~3738-53');
+  assert.equal(decodeSheetCell('~3738-53'), '2627-42');
+  assert.equal(decodeSheetCell('plain-legacy'), 'plain-legacy');
+  assert.ok(CASE_HEADERS.includes('protamineStartedAt'));
+  assert.ok(CASE_HEADERS.includes('postProtamineActSec'));
+  assert.ok(DOSE_HEADERS.includes('preActSec'));
+  assert.ok(DOSE_HEADERS.includes('postActSec'));
+
+  // Verify visible HTML outside <script> never leaks the hardcoded password
+  const visibleHtml = html.replace(/<script[\s\S]*?<\/script>/gi, '');
+  assert.equal(visibleHtml.toLowerCase().includes('pwhcardiac'), false, 'Password must never appear in visible HTML markup');
+
+  // Verify standalone extracted PDF exporter produces valid PDF 1.4 bytes
+  const startMarker = '// --- Strict Iterative PRODOSE Engine (from src/prodose.js) ---';
+  const endMarker = '// --- Standalone Storage, Sync & Routing ---';
+  const engineCode = mainScript.slice(mainScript.indexOf(startMarker), mainScript.indexOf(endMarker));
+  const pdfSandbox = { TextEncoder };
+  vm.createContext(pdfSandbox);
+  vm.runInContext(
+    `${engineCode}\nthis.__pdf = { buildCaseSummaryPdfBytes, buildCaseSummaryMarkdown };`,
+    pdfSandbox
+  );
+  const sample = {
+    pumpNumber: '2627-42',
+    caseStartTime: '2026-12-28T08:00:00.000Z',
+    timeMode: 'manual',
+    manualEndTime: '2026-12-28T09:00:00.000Z',
+    sex: 'male',
+    heightCm: 175,
+    tbwKg: 85,
+    doses: [{ id: '1', doseType: 'initial', doseIu: 25000, administeredAt: '2026-12-28T08:00:00.000Z', preActSec: 120, postActSec: 460 }],
+    events: [],
+  };
+  const bytes = pdfSandbox.__pdf.buildCaseSummaryPdfBytes(sample, Date.parse('2026-12-28T09:00:00.000Z'));
+  const text = new TextDecoder('ascii').decode(bytes);
+  assert.ok(text.startsWith('%PDF-1.4\n') && text.trimEnd().endsWith('%%EOF'));
 });
