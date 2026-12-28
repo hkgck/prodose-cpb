@@ -1,0 +1,14 @@
+{
+  "name": "prodose-cpb-local",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-dependency local-network real-time PRODOSE CPB heparin decay and 1:1 protamine reversal web app",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/prodose.test.js tests/server.test.js tests/standalone.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

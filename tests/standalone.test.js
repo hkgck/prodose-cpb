@@ -1,0 +1,161 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const APP_DIR = path.resolve(__dirname, '..');
+const WORKSPACE_HTML = path.join(APP_DIR, 'prodose-cpb.html');
+const INDEX_HTML = path.join(APP_DIR, 'index.html');
+const CODE_GS_PATH = path.join(APP_DIR, 'google-apps-script', 'Code.gs');
+
+function readStandalone() {
+  return fs.readFileSync(WORKSPACE_HTML, 'utf8');
+}
+
+function extractAppsScript(html) {
+  const match = html.match(
+    /<script\s+id="appsScriptSource"\s+type="text\/plain">([\s\S]*?)<\/script>/
+  );
+  assert.ok(match, 'Embedded appsScriptSource script tag must exist');
+  return match[1];
+}
+
+function extractMainScript(html) {
+  const matches = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.equal(matches.length, 1, 'Expected exactly one classic inline app <script>');
+  return matches[0][1];
+}
+
+test('prodose-cpb.html and index.html exist and are byte-identical', () => {
+  assert.ok(fs.existsSync(WORKSPACE_HTML), 'prodose-cpb.html missing');
+  assert.ok(fs.existsSync(INDEX_HTML), 'index.html missing');
+  const wsBuf = fs.readFileSync(WORKSPACE_HTML);
+  const idxBuf = fs.readFileSync(INDEX_HTML);
+  assert.equal(wsBuf.compare(idxBuf), 0, 'prodose-cpb.html and index.html must be byte-identical');
+});
+
+test('standalone HTML has zero external dependencies and no module scripts or pushState', () => {
+  const html = readStandalone();
+  assert.doesNotMatch(html, /<script\b[^>]*\bsrc=/i, 'No external <script src=...> allowed');
+  assert.doesNotMatch(html, /<script\b[^>]*type=["']module["']/i, 'No module scripts allowed for file://');
+  assert.doesNotMatch(html, /<link\b[^>]*rel=["']stylesheet["']/i, 'No external stylesheet links allowed');
+  assert.doesNotMatch(html, /@import\s+url\(/i, 'No CSS @import url(...) allowed');
+  assert.doesNotMatch(html, /history\.pushState/i, 'Must use hash routing instead of history.pushState');
+});
+
+test('every CSS var(--token) referenced in <style> is declared inside :root', () => {
+  const html = readStandalone();
+  const styleMatch = html.match(/<style>([\s\S]*?)<\/style>/);
+  assert.ok(styleMatch, '<style> block must exist');
+  const css = styleMatch[1];
+
+  const rootMatch = css.match(/:root\s*\{([\s\S]*?)\}/);
+  assert.ok(rootMatch, ':root token block must exist');
+  const declared = new Set([...rootMatch[1].matchAll(/(--[a-z0-9-]+)\s*:/gi)].map((m) => m[1]));
+  const referenced = new Set([...css.matchAll(/var\(\s*(--[a-z0-9-]+)\s*(?:,|\))/gi)].map((m) => m[1]));
+
+  const missing = [...referenced].filter((tok) => !declared.has(tok));
+  assert.deepEqual(missing, [], `Undefined CSS variables found: ${missing.join(', ')}`);
+});
+
+test('every static $() lookup matches an id in HTML or script templates', () => {
+  const html = readStandalone();
+  const mainScript = extractMainScript(html);
+  const allIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+  const lookedUp = new Set([...mainScript.matchAll(/\$\('([^']+)'\)/g)].map((m) => m[1]));
+
+  const missing = [...lookedUp].filter((id) => !allIds.has(id));
+  assert.deepEqual(missing, [], `DOM IDs looked up but missing: ${missing.join(', ')}`);
+});
+
+test('main inline script passes node --check syntax validation', () => {
+  const html = readStandalone();
+  const mainScript = extractMainScript(html);
+  execFileSync(process.execPath, ['--check'], { input: mainScript, stdio: ['pipe', 'pipe', 'pipe'] });
+});
+
+test('embedded Code.gs matches google-apps-script/Code.gs byte-for-byte and passes node --check', () => {
+  const html = readStandalone();
+  const embedded = extractAppsScript(html);
+  const disk = fs.readFileSync(CODE_GS_PATH, 'utf8');
+  assert.equal(embedded.trim(), disk.trim(), 'Embedded Code.gs must match google-apps-script/Code.gs');
+  execFileSync(process.execPath, ['--check'], { input: embedded, stdio: ['pipe', 'pipe', 'pipe'] });
+});
+
+test('extracted PRODOSE engine functions pass benchmark, weight cap, obesity, and pump checks', () => {
+  const html = readStandalone();
+  const mainScript = extractMainScript(html);
+
+  const startMarker = '// --- Strict Iterative PRODOSE Engine (from src/prodose.js) ---';
+  const endMarker = '// --- Standalone Storage, Sync & Routing ---';
+  const startIdx = mainScript.indexOf(startMarker);
+  const endIdx = mainScript.indexOf(endMarker);
+  assert.ok(startIdx !== -1 && endIdx > startIdx, 'Engine section markers must exist');
+
+  const engineCode = mainScript.slice(startIdx, endIdx);
+  const sandbox = {};
+  vm.createContext(sandbox);
+  vm.runInContext(
+    `${engineCode}
+    this.__exports = {
+      VALID_ROLES,
+      validatePumpNumber,
+      formatPumpRemark,
+      calculateEffectiveWeightKg,
+      calculateProdose,
+    };`,
+    sandbox
+  );
+
+  const {
+    VALID_ROLES,
+    validatePumpNumber,
+    formatPumpRemark,
+    calculateEffectiveWeightKg,
+    calculateProdose,
+  } = sandbox.__exports;
+
+  assert.deepEqual([...VALID_ROLES], ['Anaesthetist', 'Perfusionist']);
+
+  // Worked benchmark: Male, 175 cm, 85 kg; 26,000 IU @ t=0, 5,000 @ t=15m, 5,000 @ t=60m; eval @ t=105m
+  const t0 = Date.UTC(2026, 11, 28, 8, 0, 0);
+  const bench = calculateProdose({
+    sex: 'male',
+    heightCm: 175,
+    tbwKg: 85,
+    doses: [
+      { id: 'd1', doseType: 'initial', doseIu: 26000, administeredAt: new Date(t0).toISOString() },
+      { id: 'd2', doseType: 'prime', doseIu: 5000, administeredAt: new Date(t0 + 15 * 60000).toISOString() },
+      { id: 'd3', doseType: 'bolus', doseIu: 5000, administeredAt: new Date(t0 + 60 * 60000).toISOString() },
+    ],
+    evalTimeMs: t0 + 105 * 60000,
+  });
+  assert.equal(Math.round(bench.residualHeparinIu), 18524);
+  assert.equal(bench.protamineMg.toFixed(1), '185.2');
+
+  // Underweight TBW < IBW cap
+  const underweight = calculateEffectiveWeightKg('male', 180, 55);
+  assert.equal(underweight.usedTbwCap, true);
+  assert.equal(underweight.effectiveWeightKg, 55);
+
+  // Obesity caution
+  const obese = calculateEffectiveWeightKg('male', 175, 130);
+  assert.equal(obese.obesityCaution, true);
+
+  // Pump number validation & remark formatting
+  assert.equal(validatePumpNumber(0).ok, true);
+  assert.equal(validatePumpNumber(42).ok, true);
+  assert.equal(validatePumpNumber(1000).ok, true);
+  assert.equal(validatePumpNumber(-1).ok, false);
+  assert.equal(validatePumpNumber(1001).ok, false);
+  assert.equal(validatePumpNumber(12.5).ok, false);
+  assert.equal(validatePumpNumber('abc').ok, false);
+
+  const remark = formatPumpRemark(42, '2026-12-28T08:15:00');
+  assert.match(remark, /^Pump #42 · \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
+});

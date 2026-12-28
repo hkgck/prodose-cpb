@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PRODOSE CPB — Heparin &amp; Protamine Dosing</title>
+  <meta name="description" content="Real-time cross-device cardiopulmonary bypass heparin clearance and 1:1 protamine dosing calculator using the strict iterative PRODOSE 2-compartment model." />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <button id="backBtn" class="btn btn-ghost btn-sm hidden" type="button" aria-label="Back to Cases">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          <span>Cases</span>
+        </button>
+        <div class="brand" id="brandLink" role="button" tabindex="0">
+          <div class="brand-mark" aria-hidden="true">P</div>
+          <div>
+            <div class="brand-title">PRODOSE CPB</div>
+            <div class="brand-sub">Heparin &amp; Protamine Dosing</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div id="syncBadge" class="sync-badge sync-connecting" aria-live="polite" title="Sync status">
+          <span class="sync-dot"></span>
+          <span id="syncText">Connecting…</span>
+        </div>
+        <button id="reloadBtn" class="btn btn-secondary btn-sm hidden" type="button" title="Reload latest data from spreadsheet">
+          <svg id="reloadIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+          <span class="hide-xs">Reload</span>
+        </button>
+        <button id="sheetSyncBtn" class="btn btn-secondary btn-sm hidden" type="button" title="Configure Google Spreadsheet sync">
+          <span class="hide-xs">Sheet Sync</span>
+          <span class="show-xs">Sheet</span>
+        </button>
+        <button id="switchUserBtn" class="user-btn hidden" type="button" title="Switch clinician user or role">
+          <span id="userLabel"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" id="appRoot">
+    <!-- MANDATORY LOGIN VIEW -->
+    <section id="loginView" class="login-shell">
+      <div class="card card-accent-top login-card">
+        <div class="login-head">
+          <div class="brand-mark brand-mark-lg" aria-hidden="true">P</div>
+          <div>
+            <h1>Clinician Sign In</h1>
+            <p class="muted small">Identify your role and name before viewing or editing CPB cases.</p>
+          </div>
+        </div>
+
+        <form id="loginForm" class="stack-md">
+          <fieldset class="role-fieldset">
+            <legend>Select Your Role <span class="req">*</span></legend>
+            <div class="role-grid">
+              <button type="button" class="role-card" data-role="Perfusionist" aria-pressed="false">
+                <span class="role-title">Perfusionist</span>
+                <span class="role-desc">Log heparin doses &amp; CPB timings</span>
+              </button>
+              <button type="button" class="role-card" data-role="Anaesthetist" aria-pressed="false">
+                <span class="role-title">Anaesthetist</span>
+                <span class="role-desc">Monitor residual heparin &amp; protamine</span>
+              </button>
+            </div>
+          </fieldset>
+
+          <div class="field">
+            <label for="loginNameInput">Your Name or Initials <span class="req">*</span></label>
+            <input
+              id="loginNameInput"
+              type="text"
+              maxlength="60"
+              placeholder="e.g. Alex Chan / AC"
+              autocomplete="name"
+              required
+            />
+          </div>
+
+          <div id="loginError" class="warning-banner hidden" role="alert"></div>
+
+          <button id="loginSubmitBtn" class="btn btn-primary btn-lg" type="submit">
+            Sign In &amp; Continue
+          </button>
+        </form>
+
+        <p class="field-hint login-foot">
+          No account subscription needed. Every case and heparin entry is tagged with your name and role for clear handover across devices.
+        </p>
+      </div>
+    </section>
+
+    <!-- LOBBY VIEW (Page 1) -->
+    <section id="lobbyView" class="view hidden">
+      <div class="page-intro intro-row">
+        <div>
+          <h1>Cardiopulmonary Bypass Cases</h1>
+          <p class="muted">Enter a Pump Number (0–1000) to start a case or open an active case remarked with its start time.</p>
+        </div>
+        <div class="last-sync-meta muted small" id="lastSyncMeta"></div>
+      </div>
+
+      <div id="syncErrorBanner" class="error-banner hidden" role="alert"></div>
+
+      <div class="lobby-grid">
+        <!-- Start New Case Panel -->
+        <div class="card card-accent-top">
+          <div class="card-header">
+            <h2>Start New Case</h2>
+            <span class="chip">Strict Iterative PRODOSE</span>
+          </div>
+
+          <form id="pumpCheckForm" class="stack-md">
+            <div class="field">
+              <label for="pumpInput">Pump Number (0–1000)</label>
+              <div class="input-row">
+                <input
+                  id="pumpInput"
+                  name="pumpNumber"
+                  type="number"
+                  min="0"
+                  max="1000"
+                  step="1"
+                  inputmode="numeric"
+                  placeholder="0 – 1000"
+                  autocomplete="off"
+                  required
+                />
+                <button id="pumpCheckBtn" class="btn btn-primary" type="submit">Continue</button>
+              </div>
+              <p class="field-hint">Each case is automatically remarked with its start date &amp; time (e.g., <span class="mono">Pump #42 · 2026-12-28 08:15</span>).</p>
+            </div>
+          </form>
+
+          <!-- Prompt Step (shown after checking Pump #) -->
+          <div id="pumpPromptPanel" class="prompt-panel hidden" aria-live="polite"></div>
+        </div>
+
+        <!-- Active & Completed Cases Panel -->
+        <div class="card">
+          <div class="cases-toolbar">
+            <div class="segmented" role="tablist" aria-label="Case status filter">
+              <button id="tabActive" class="seg-btn active" type="button" role="tab" aria-selected="true">
+                Active <span id="activeCount" class="count-pill">0</span>
+              </button>
+              <button id="tabCompleted" class="seg-btn" type="button" role="tab" aria-selected="false">
+                Completed <span id="completedCount" class="count-pill">0</span>
+              </button>
+            </div>
+            <input
+              id="caseSearchInput"
+              class="search-input"
+              type="search"
+              placeholder="Filter by Pump #…"
+              aria-label="Filter cases by Pump Number"
+            />
+          </div>
+
+          <div id="casesList" class="cases-list"></div>
+        </div>
+      </div>
+
+      <div class="notice-bar">
+        <strong>Clinical &amp; Privacy Reminder:</strong>
+        <span>Using Pump Number (0–1000) avoids storing patient identifiers in your Google Spreadsheet. The PRODOSE model was validated in adults &le; 120 kg undergoing CPB &ge; 28&nbsp;&deg;C without pre-existing dialysis or coagulopathy; always verify reversal with ACT/TEG.</span>
+      </div>
+    </section>
+
+    <!-- CASE DETAIL VIEW (Page 2) -->
+    <section id="caseView" class="view hidden">
+      <div id="caseSyncErrorBanner" class="error-banner hidden" role="alert"></div>
+
+      <div class="case-header card">
+        <div class="case-header-left">
+          <div class="case-title-row">
+            <h1 id="casePumpTitle" class="mono">Pump #0</h1>
+            <span id="caseRemarkBadge" class="remark-badge mono"></span>
+            <span id="caseStatusBadge" class="status-badge status-active">Active</span>
+            <span id="caseModeBadge" class="chip">Real-Time</span>
+          </div>
+          <div class="case-meta">
+            <span>Started: <strong id="caseStartMeta" class="mono"></strong></span>
+            <span>&middot;</span>
+            <span>Elapsed: <strong id="caseElapsedMeta" class="mono"></strong></span>
+            <span>&middot;</span>
+            <span>Created by: <strong id="caseCreatorMeta"></strong></span>
+          </div>
+        </div>
+        <div class="case-header-actions">
+          <div class="segmented" role="group" aria-label="Time calculation mode">
+            <button id="modeRealtimeBtn" class="seg-btn" type="button">Real-Time</button>
+            <button id="modeManualBtn" class="seg-btn" type="button">Artificial Time</button>
+          </div>
+          <button id="toggleStatusBtn" class="btn btn-secondary btn-sm" type="button">End Case</button>
+          <button id="deleteCaseBtn" class="btn btn-danger-outline btn-sm" type="button" title="Delete case">Delete</button>
+        </div>
+      </div>
+
+      <!-- Time Control Strip -->
+      <div id="realtimeStrip" class="time-strip time-strip-live">
+        <div class="time-strip-left">
+          <span class="pulse-dot"></span>
+          <span>Live Device Clock</span>
+          <strong id="liveClockDisplay" class="mono">--:--:--</strong>
+        </div>
+        <span class="muted small">Recalculates every second. Uploads &amp; retrieves automatically on every entry.</span>
+      </div>
+
+      <div id="manualStrip" class="time-strip time-strip-manual hidden">
+        <div class="manual-controls">
+          <div class="field inline-field">
+            <label for="caseStartEditInput">Case Start</label>
+            <input id="caseStartEditInput" type="datetime-local" />
+          </div>
+          <div class="field inline-field">
+            <label for="manualEndInput">Time of Ending CPB</label>
+            <input id="manualEndInput" type="datetime-local" />
+          </div>
+        </div>
+        <span class="muted small">Dose times and CPB end time are editable manually and synced on save.</span>
+      </div>
+
+      <!-- Future Doses Warning -->
+      <div id="futureDoseBanner" class="warning-banner hidden" role="alert"></div>
+
+      <!-- Hero Readout Panel -->
+      <div class="hero-panel">
+        <div class="hero-card hero-heparin">
+          <div class="hero-label">Estimated Heparin in Body</div>
+          <div class="hero-value mono"><span id="heroHeparinVal">0</span> <span class="hero-unit">IU</span></div>
+          <div class="hero-sub" id="heroHeparinSub">Awaiting heparin doses</div>
+        </div>
+
+        <div class="hero-card hero-protamine">
+          <div class="hero-label">Protamine Required (1:1 Ratio)</div>
+          <div class="hero-value mono"><span id="heroProtamineVal">0.0</span> <span class="hero-unit">mg</span></div>
+          <div class="hero-sub" id="heroProtamineSub">1 mg per 100 IU remaining &middot; Rounded up 10 mg: <strong id="heroProtamineRounded" class="mono">0 mg</strong></div>
+        </div>
+
+        <div class="hero-metrics card">
+          <div class="mini-stat">
+            <span class="mini-label">Initial Dose</span>
+            <strong id="statInitialIu" class="mono">0 IU</strong>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-label">Total Given</span>
+            <strong id="statTotalIu" class="mono">0 IU</strong>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-label">Current t&#189;</span>
+            <strong id="statHalfLife" class="mono">26.0 min</strong>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-label">Prot : Init Ratio</span>
+            <strong id="statRatioInit" class="mono">0.00 : 1</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-grid">
+        <!-- Patient Parameters -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Patient Parameters</h2>
+            <span id="weightCapBadge" class="chip hidden">TBW &lt; IBW used</span>
+          </div>
+
+          <div class="form-grid-3">
+            <div class="field">
+              <label for="sexSelect">Sex</label>
+              <select id="sexSelect">
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="heightInput">Height (cm)</label>
+              <input id="heightInput" type="number" min="50" max="250" step="0.5" />
+              <span id="heightInchesHint" class="field-hint mono"></span>
+            </div>
+            <div class="field">
+              <label for="weightInput">Total Weight (kg)</label>
+              <input id="weightInput" type="number" min="10" max="250" step="0.5" />
+              <span id="suggestedDoseHint" class="field-hint mono"></span>
+            </div>
+          </div>
+
+          <div class="derived-strip">
+            <div>
+              <span class="mini-label">Devine IBW</span>
+              <strong id="derivedIbw" class="mono">-- kg</strong>
+            </div>
+            <div>
+              <span class="mini-label">Effective Weight (W<sub>eff</sub>)</span>
+              <strong id="derivedWeff" class="mono">-- kg</strong>
+            </div>
+          </div>
+
+          <div id="obesityWarning" class="warning-banner warning-inline hidden" role="alert">
+            Total body weight exceeds 120&nbsp;kg. PRODOSE excluded patients &gt;120&nbsp;kg due to unpredictable heparin pharmacokinetics; confirm reversal with ACT/TEG.
+          </div>
+          <p class="field-hint spaced-top">Note: This model does not adjust for hypothermia (&lt;28&nbsp;&deg;C slows heparin clearance) or renal replacement therapy. Always confirm reversal clinically with ACT/TEG.</p>
+        </div>
+
+        <!-- Decay Curve Chart -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Heparin Decay Curve</h2>
+            <span class="muted small mono" id="chartSubtitle">C(t) in IU</span>
+          </div>
+          <div id="decayChartContainer" class="chart-box"></div>
+        </div>
+      </div>
+
+      <!-- Heparin Administration Log -->
+      <div class="card">
+        <div class="card-header wrap-gap">
+          <h2>Heparin Administration Log</h2>
+          <div class="quick-actions">
+            <button id="quickInitialBtn" class="btn btn-secondary btn-sm" type="button">+ Initial (300 IU/kg)</button>
+            <button id="quickPrimeBtn" class="btn btn-secondary btn-sm" type="button">+ Pump Prime (5,000 IU)</button>
+            <button id="quickBolusBtn" class="btn btn-secondary btn-sm" type="button">+ Bolus (5,000 IU)</button>
+          </div>
+        </div>
+
+        <form id="doseForm" class="dose-form">
+          <div class="field">
+            <label for="doseTypeInput">Type</label>
+            <select id="doseTypeInput">
+              <option value="initial">Initial Loading</option>
+              <option value="prime">Pump Prime</option>
+              <option value="bolus" selected>CPB Bolus</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="doseIuInput">Dose (IU)</label>
+            <input id="doseIuInput" type="number" min="1" max="200000" step="100" placeholder="5000" required />
+          </div>
+          <div class="field">
+            <label for="doseTimeInput">Time Given</label>
+            <input id="doseTimeInput" type="datetime-local" required />
+          </div>
+          <div class="field">
+            <label for="doseNoteInput">Note (optional)</label>
+            <input id="doseNoteInput" type="text" maxlength="200" placeholder="e.g. ACT 380s" />
+          </div>
+          <div class="field field-submit">
+            <button id="doseSubmitBtn" class="btn btn-primary" type="submit">Add Dose</button>
+            <button id="doseCancelEditBtn" class="btn btn-ghost btn-sm hidden" type="button">Cancel</button>
+          </div>
+        </form>
+
+        <div id="doseTableWrap" class="table-wrap"></div>
+      </div>
+
+      <!-- Collapsible Step-by-Step Math Trace -->
+      <details class="card trace-details">
+        <summary class="trace-summary">
+          <span>Step-by-Step Strict Iterative PRODOSE Trace</span>
+          <span class="muted small">Formula &amp; per-interval values</span>
+        </summary>
+        <div class="trace-body">
+          <div class="formula-box mono">
+            C<sub>t</sub> = C<sub>0</sub> &times; [ 0.1 &times; 0.5<sup>&Delta;t / 10</sup> + 0.9 &times; 0.5<sup>&Delta;t / t<sub>&frac12;</sub></sup> ]
+            &nbsp;&nbsp;|&nbsp;&nbsp;
+            t<sub>&frac12;</sub> = 26 + 0.323 &times; (C<sub>0</sub> / W<sub>eff</sub>)
+          </div>
+          <div id="traceTableWrap" class="table-wrap"></div>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <!-- Google Sheet Sync Modal -->
+  <div id="syncModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+    <div class="modal-card modal-wide">
+      <div class="card-header">
+        <h2 id="syncModalTitle">Google Spreadsheet Sync</h2>
+        <button id="syncCloseBtn" class="btn btn-ghost btn-sm" type="button" aria-label="Close">&times;</button>
+      </div>
+      <p class="muted small">Connect a free Google Spreadsheet on your Google Drive using Google Apps Script. No subscription is required: every entry uploads to the sheet and retrieves fresh data automatically.</p>
+
+      <ol class="setup-steps small">
+        <li>Create a blank Google Sheet on your Google Drive (e.g., <strong>PRODOSE CPB Cases</strong>).</li>
+        <li>Open <strong>Extensions &rarr; Apps Script</strong>, replace <code class="mono">Code.gs</code> using <strong>Copy Code.gs</strong> below, and Save.</li>
+        <li>Click <strong>Deploy &rarr; New deployment &rarr; Web app</strong> (<em>Execute as: Me</em>, <em>Who has access: Anyone</em>).</li>
+        <li>Paste the <code class="mono">https://script.google.com/macros/s/.../exec</code> URL below and click <strong>Save &amp; Connect</strong>.</li>
+      </ol>
+
+      <form id="syncForm" class="stack-md">
+        <div class="field">
+          <label for="syncUrlInput">Apps Script Web App URL</label>
+          <input id="syncUrlInput" type="text" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="syncPasscodeInput">Optional Team Passcode</label>
+            <input id="syncPasscodeInput" type="password" placeholder="Leave blank if unset" autocomplete="off" />
+            <span id="passcodeHint" class="field-hint"></span>
+          </div>
+          <div class="field">
+            <label for="syncIntervalSelect">Auto-Refresh Interval</label>
+            <select id="syncIntervalSelect">
+              <option value="0">Off (manual Reload + on entry)</option>
+              <option value="10" selected>Every 10 seconds</option>
+              <option value="20">Every 20 seconds</option>
+              <option value="30">Every 30 seconds</option>
+            </select>
+          </div>
+        </div>
+        <label class="checkbox-row small">
+          <input id="pushLocalCheck" type="checkbox" checked />
+          <span>Upload current local cases if the connected spreadsheet is empty</span>
+        </label>
+        <div id="syncModalError" class="warning-banner hidden" role="alert"></div>
+        <div class="modal-actions modal-actions-split">
+          <button id="copyScriptBtn" class="btn btn-secondary btn-sm" type="button">Copy Code.gs</button>
+          <div class="modal-actions-right">
+            <button id="syncDisconnectBtn" class="btn btn-danger-outline btn-sm hidden" type="button">Disconnect</button>
+            <button id="syncSaveBtn" class="btn btn-primary btn-sm" type="submit">Save &amp; Connect</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Case Modal -->
+  <div id="deleteModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="modal-card">
+      <div class="card-header">
+        <h2 id="deleteModalTitle">Delete Case?</h2>
+        <button id="deleteCloseBtn" class="btn btn-ghost btn-sm" type="button" aria-label="Close">&times;</button>
+      </div>
+      <p id="deleteModalText" class="muted small"></p>
+      <div class="modal-actions">
+        <button id="deleteCancelBtn" class="btn btn-secondary btn-sm" type="button">Cancel</button>
+        <button id="deleteConfirmBtn" class="btn btn-danger-outline btn-sm" type="button">Delete Case</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
