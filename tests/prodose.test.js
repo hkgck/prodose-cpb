@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   buildDecayCurvePoints,
+  calculateCaseEventDurations,
   calculateDevineIbwKg,
+  calculateDuBoisBsaM2,
   calculateEffectiveWeightKg,
   calculateProdose,
   formatPumpRemark,
@@ -114,4 +116,46 @@ test('decay curve points start at baseline 0 and end at eval residual', () => {
   assert.equal(pts[1].heparinIu, 20000);
   assert.equal(pts[pts.length - 1].kind, 'eval');
   assert.equal(pts[pts.length - 1].tMs, evalMs);
+});
+
+test('calculateDuBoisBsaM2 matches reference values and rejects invalid inputs', () => {
+  assert.equal(calculateDuBoisBsaM2(170, 70).toFixed(2), '1.81');
+  assert.equal(calculateDuBoisBsaM2(175, 85).toFixed(2), '2.01');
+  assert.ok(Number.isNaN(calculateDuBoisBsaM2(0, 70)));
+  assert.ok(Number.isNaN(calculateDuBoisBsaM2(170, -5)));
+  assert.ok(Number.isNaN(calculateDuBoisBsaM2('bad', 70)));
+});
+
+test('calculateCaseEventDurations handles multi-run intervals, unsorted inputs, live ON timers, and heparin loading', () => {
+  const t0 = Date.UTC(2026, 11, 28, 8, 0, 0);
+  const res = calculateCaseEventDurations(
+    [
+      // Intentionally unsorted
+      { id: 'b2-off', eventType: 'bypass_off', timestamp: new Date(t0 + 100 * 60000).toISOString() },
+      { id: 'hep-1', eventType: 'heparin_loading', timestamp: new Date(t0).toISOString() },
+      { id: 'b1-on', eventType: 'bypass_on', timestamp: new Date(t0 + 10 * 60000).toISOString() },
+      { id: 'b1-off', eventType: 'bypass_off', timestamp: new Date(t0 + 50 * 60000).toISOString() },
+      { id: 'b2-on', eventType: 'bypass_on', timestamp: new Date(t0 + 70 * 60000).toISOString() },
+      { id: 'xc1-on', eventType: 'xclamp_on', timestamp: new Date(t0 + 20 * 60000).toISOString() },
+      { id: 'xc1-off', eventType: 'xclamp_off', timestamp: new Date(t0 + 45 * 60000).toISOString() },
+      { id: 'xc2-on', eventType: 'xclamp_on', timestamp: new Date(t0 + 75 * 60000).toISOString() },
+      { id: 'xc2-off', eventType: 'xclamp_off', timestamp: new Date(t0 + 90 * 60000).toISOString() },
+      { id: 'ca-on', eventType: 'circ_arrest_on', timestamp: new Date(t0 + 80 * 60000).toISOString() },
+      { id: 'acp-on', eventType: 'acp_on', timestamp: new Date(t0 + 82 * 60000).toISOString() },
+      { id: 'bad', eventType: 'unknown_event', timestamp: new Date(t0).toISOString() },
+    ],
+    t0 + 95 * 60000
+  );
+
+  assert.equal(res.heparinLoadingMs, t0);
+  assert.equal(res.bypass.totalMin, 70); // 40 + 30
+  assert.equal(res.bypass.completedRuns, 2);
+  assert.equal(res.bypass.isActive, false);
+  assert.equal(res.crossClamp.totalMin, 40); // 25 + 15
+  assert.equal(res.crossClamp.completedRuns, 2);
+  assert.equal(res.circArrest.isActive, true);
+  assert.equal(res.circArrest.totalMin, 15); // 95 - 80
+  assert.equal(res.acp.isActive, true);
+  assert.equal(res.acp.totalMin, 13); // 95 - 82
+  assert.equal(res.sortedEvents.length, 11);
 });

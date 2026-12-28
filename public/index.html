@@ -89,6 +89,17 @@
             />
           </div>
 
+          <div class="field">
+            <label for="loginPasswordInput">App Password <span class="req">*</span></label>
+            <input
+              id="loginPasswordInput"
+              type="password"
+              placeholder="Enter department password"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+
           <div id="loginError" class="warning-banner hidden" role="alert"></div>
 
           <button id="loginSubmitBtn" class="btn btn-primary btn-lg" type="submit">
@@ -306,6 +317,10 @@
               <span class="mini-label">Effective Weight (W<sub>eff</sub>)</span>
               <strong id="derivedWeff" class="mono">-- kg</strong>
             </div>
+            <div>
+              <span class="mini-label">BSA (Du Bois)</span>
+              <strong id="derivedBsa" class="mono">-- m&sup2;</strong>
+            </div>
           </div>
 
           <div id="obesityWarning" class="warning-banner warning-inline hidden" role="alert">
@@ -366,6 +381,77 @@
         </form>
 
         <div id="doseTableWrap" class="table-wrap"></div>
+      </div>
+
+      <!-- CPB Key Events & Operative Timings -->
+      <div class="card" id="eventsSectionCard">
+        <div class="card-header wrap-gap">
+          <h2>CPB Key Events &amp; Timings</h2>
+          <span id="eventsActiveSummary" class="chip">0 events</span>
+        </div>
+
+        <div class="event-timers-grid">
+          <div class="event-timer-card" id="timerBypassCard">
+            <div class="event-timer-head">
+              <span class="event-timer-label">Bypass Time</span>
+              <span id="timerBypassBadge" class="event-on-badge hidden">ON</span>
+            </div>
+            <strong id="timerBypassVal" class="event-timer-val mono">--</strong>
+          </div>
+          <div class="event-timer-card" id="timerXclampCard">
+            <div class="event-timer-head">
+              <span class="event-timer-label">Cross-Clamp</span>
+              <span id="timerXclampBadge" class="event-on-badge hidden">ON</span>
+            </div>
+            <strong id="timerXclampVal" class="event-timer-val mono">--</strong>
+          </div>
+          <div class="event-timer-card" id="timerCircArrestCard">
+            <div class="event-timer-head">
+              <span class="event-timer-label">Circ. Arrest</span>
+              <span id="timerCircArrestBadge" class="event-on-badge hidden">ON</span>
+            </div>
+            <strong id="timerCircArrestVal" class="event-timer-val mono">--</strong>
+          </div>
+          <div class="event-timer-card" id="timerAcpCard">
+            <div class="event-timer-head">
+              <span class="event-timer-label">ACP Time</span>
+              <span id="timerAcpBadge" class="event-on-badge hidden">ON</span>
+            </div>
+            <strong id="timerAcpVal" class="event-timer-val mono">--</strong>
+          </div>
+        </div>
+
+        <div class="event-stamp-bar">
+          <label for="eventCustomTimeInput" class="small muted">Custom time (optional):</label>
+          <input id="eventCustomTimeInput" type="datetime-local" aria-label="Optional custom event time" />
+          <button id="eventTimeClearBtn" class="btn btn-secondary btn-sm" type="button">Use Now</button>
+          <span class="field-hint">Leave blank to stamp current clock</span>
+        </div>
+
+        <div class="event-buttons-stack">
+          <button id="btnEvHeparinLoading" class="btn btn-secondary event-btn event-btn-full" type="button" data-event-type="heparin_loading">
+            <span>+ Heparin Loading Dose</span>
+            <span id="evHeparinLoadingTime" class="mono small muted">Not recorded</span>
+          </button>
+          <div class="event-pair-grid">
+            <button id="btnEvBypassOn" class="btn btn-secondary event-btn" type="button" data-event-type="bypass_on">Bypass ON</button>
+            <button id="btnEvBypassOff" class="btn btn-secondary event-btn" type="button" data-event-type="bypass_off">Bypass OFF</button>
+          </div>
+          <div class="event-pair-grid">
+            <button id="btnEvXclampOn" class="btn btn-secondary event-btn" type="button" data-event-type="xclamp_on">Cross-Clamp ON</button>
+            <button id="btnEvXclampOff" class="btn btn-secondary event-btn" type="button" data-event-type="xclamp_off">Cross-Clamp OFF</button>
+          </div>
+          <div class="event-pair-grid">
+            <button id="btnEvCircArrestOn" class="btn btn-secondary event-btn" type="button" data-event-type="circ_arrest_on">Circ. Arrest ON</button>
+            <button id="btnEvCircArrestOff" class="btn btn-secondary event-btn" type="button" data-event-type="circ_arrest_off">Circ. Arrest OFF</button>
+          </div>
+          <div class="event-pair-grid">
+            <button id="btnEvAcpOn" class="btn btn-secondary event-btn" type="button" data-event-type="acp_on">ACP ON</button>
+            <button id="btnEvAcpOff" class="btn btn-secondary event-btn" type="button" data-event-type="acp_off">ACP OFF</button>
+          </div>
+        </div>
+
+        <div id="eventsLogWrap" class="events-log-wrap"></div>
       </div>
 
       <!-- Collapsible Step-by-Step Math Trace -->

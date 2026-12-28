@@ -203,3 +203,80 @@ test('number inputs allow round heparin doses and arbitrary decimal height/weigh
     assert.ok(weightTag && weightTag[0].includes('step="any"'), '#weightInput must use step="any"');
   }
 });
+
+test('standalone HTML enforces app password gate, Du Bois BSA, and CPB key events panel', () => {
+  const html = readStandalone();
+  const mainScript = extractMainScript(html);
+
+  // Password gate: input exists, constant is set, and preset password never leaks in visible HTML markup
+  assert.ok(html.includes('id="loginPasswordInput"'), 'Missing #loginPasswordInput');
+  assert.ok(
+    mainScript.includes("const APP_ACCESS_PASSWORD = 'pwhcardiac';"),
+    'Missing APP_ACCESS_PASSWORD constant'
+  );
+  const htmlWithoutScripts = html.replace(/<script[\s\S]*?<\/script>/gi, '');
+  assert.equal(
+    htmlWithoutScripts.toLowerCase().includes('pwhcardiac'),
+    false,
+    'Preset password must not appear in visible HTML markup'
+  );
+
+  // BSA readout exists and eventsSectionCard appears immediately before trace-details
+  assert.ok(html.includes('id="derivedBsa"'), 'Missing #derivedBsa');
+  const eventsIdx = html.indexOf('id="eventsSectionCard"');
+  const traceIdx = html.indexOf('class="card trace-details"');
+  assert.ok(eventsIdx !== -1 && traceIdx !== -1, 'Events and trace sections must exist');
+  assert.ok(eventsIdx < traceIdx, 'Events section must appear before Step-by-Step trace');
+
+  const expectedTypes = [
+    'heparin_loading',
+    'bypass_on',
+    'bypass_off',
+    'xclamp_on',
+    'xclamp_off',
+    'circ_arrest_on',
+    'circ_arrest_off',
+    'acp_on',
+    'acp_off',
+  ];
+  for (const t of expectedTypes) {
+    assert.ok(html.includes(`data-event-type="${t}"`), `Missing button for event type ${t}`);
+  }
+
+  // Run extracted Du Bois BSA and event duration helpers in vm
+  const startMarker = '// --- Strict Iterative PRODOSE Engine (from src/prodose.js) ---';
+  const endMarker = '// --- Standalone Storage, Sync & Routing ---';
+  const engineCode = mainScript.slice(
+    mainScript.indexOf(startMarker),
+    mainScript.indexOf(endMarker)
+  );
+  const sandbox = {};
+  vm.createContext(sandbox);
+  vm.runInContext(
+    `${engineCode}
+    this.__exports = { calculateDuBoisBsaM2, calculateCaseEventDurations };`,
+    sandbox
+  );
+  const { calculateDuBoisBsaM2, calculateCaseEventDurations } = sandbox.__exports;
+  assert.equal(calculateDuBoisBsaM2(170, 70).toFixed(2), '1.81');
+  assert.equal(calculateDuBoisBsaM2(175, 85).toFixed(2), '2.01');
+
+  const t0 = Date.UTC(2026, 11, 28, 8, 0, 0);
+  const ev = calculateCaseEventDurations(
+    [
+      { id: '1', eventType: 'bypass_on', timestamp: new Date(t0).toISOString() },
+      { id: '2', eventType: 'xclamp_on', timestamp: new Date(t0 + 10 * 60000).toISOString() },
+      { id: '3', eventType: 'xclamp_off', timestamp: new Date(t0 + 40 * 60000).toISOString() },
+      { id: '4', eventType: 'bypass_off', timestamp: new Date(t0 + 55 * 60000).toISOString() },
+      { id: '5', eventType: 'circ_arrest_on', timestamp: new Date(t0 + 20 * 60000).toISOString() },
+      { id: '6', eventType: 'acp_on', timestamp: new Date(t0 + 22 * 60000).toISOString() },
+    ],
+    t0 + 30 * 60000
+  );
+  assert.equal(ev.bypass.totalMin, 55);
+  assert.equal(ev.crossClamp.totalMin, 30);
+  assert.equal(ev.circArrest.isActive, true);
+  assert.equal(ev.circArrest.totalMin, 10);
+  assert.equal(ev.acp.isActive, true);
+  assert.equal(ev.acp.totalMin, 8);
+});
