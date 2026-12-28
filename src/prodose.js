@@ -10,6 +10,121 @@
 
 export const VALID_ROLES = ['Anaesthetist', 'Perfusionist'];
 
+export const VALID_EVENT_TYPES = [
+  'heparin_loading',
+  'bypass_on',
+  'bypass_off',
+  'xclamp_on',
+  'xclamp_off',
+  'circ_arrest_on',
+  'circ_arrest_off',
+  'acp_on',
+  'acp_off',
+];
+
+export const EVENT_TYPE_LABELS = {
+  heparin_loading: 'Heparin Loading',
+  bypass_on: 'Bypass ON',
+  bypass_off: 'Bypass OFF',
+  xclamp_on: 'Aortic Cross-Clamp ON',
+  xclamp_off: 'Aortic Cross-Clamp OFF',
+  circ_arrest_on: 'Circulatory Arrest ON',
+  circ_arrest_off: 'Circulatory Arrest OFF',
+  acp_on: 'ACP ON',
+  acp_off: 'ACP OFF',
+};
+
+export function calculateDuBoisBsaM2(heightCm, tbwKg) {
+  const h = Number(heightCm);
+  const w = Number(tbwKg);
+  if (!Number.isFinite(h) || h <= 0 || !Number.isFinite(w) || w <= 0) {
+    return NaN;
+  }
+  return 0.007184 * Math.pow(w, 0.425) * Math.pow(h, 0.725);
+}
+
+export function calculateCaseEventDurations(events = [], evalTimeMs = Date.now()) {
+  const evalMs = toMs(evalTimeMs);
+  const validSet = new Set(VALID_EVENT_TYPES);
+  const sortedEvents = (Array.isArray(events) ? events : [])
+    .map((ev, index) => ({
+      ev,
+      index,
+      ms: toMs(ev && ev.timestamp),
+      eventType: String((ev && ev.eventType) || '').toLowerCase(),
+    }))
+    .filter((item) => validSet.has(item.eventType) && Number.isFinite(item.ms))
+    .sort((a, b) => {
+      if (a.ms !== b.ms) return a.ms - b.ms;
+      const idA = String(a.ev.id ?? '');
+      const idB = String(b.ev.id ?? '');
+      if (idA !== idB) return idA.localeCompare(idB);
+      return a.index - b.index;
+    })
+    .map((item) => item.ev);
+
+  let heparinLoadingMs = null;
+  const pairs = {
+    bypass: { on: 'bypass_on', off: 'bypass_off' },
+    crossClamp: { on: 'xclamp_on', off: 'xclamp_off' },
+    circArrest: { on: 'circ_arrest_on', off: 'circ_arrest_off' },
+    acp: { on: 'acp_on', off: 'acp_off' },
+  };
+  const trackers = {};
+  for (const key of Object.keys(pairs)) {
+    trackers[key] = {
+      totalMs: 0,
+      isActive: false,
+      activeStartMs: null,
+      completedRuns: 0,
+      hasEvents: false,
+    };
+  }
+
+  for (const ev of sortedEvents) {
+    const ms = toMs(ev.timestamp);
+    if (ev.eventType === 'heparin_loading') {
+      heparinLoadingMs = ms;
+      continue;
+    }
+    for (const [key, spec] of Object.entries(pairs)) {
+      const tr = trackers[key];
+      if (ev.eventType === spec.on) {
+        tr.hasEvents = true;
+        if (!tr.isActive) {
+          tr.isActive = true;
+          tr.activeStartMs = ms;
+        }
+      } else if (ev.eventType === spec.off) {
+        tr.hasEvents = true;
+        if (tr.isActive && tr.activeStartMs !== null) {
+          tr.totalMs += Math.max(0, ms - tr.activeStartMs);
+          tr.completedRuns += 1;
+          tr.isActive = false;
+          tr.activeStartMs = null;
+        }
+      }
+    }
+  }
+
+  const out = { sortedEvents, heparinLoadingMs };
+  for (const [key, tr] of Object.entries(trackers)) {
+    let totalMs = tr.totalMs;
+    if (tr.isActive && tr.activeStartMs !== null && Number.isFinite(evalMs)) {
+      totalMs += Math.max(0, evalMs - tr.activeStartMs);
+    }
+    out[key] = {
+      totalMs,
+      totalMin: totalMs / 60000,
+      isActive: tr.isActive,
+      activeStartMs: tr.activeStartMs,
+      completedRuns: tr.completedRuns,
+      hasEvents: tr.hasEvents,
+    };
+  }
+  return out;
+}
+
 export function validatePumpNumber(value) {
   if (value === null || value === undefined || value === '') {
     return { ok: false, error: 'Pump number is required (whole number from 0 to 1000).' };
@@ -182,6 +297,7 @@ export function calculateProdose({ sex, heightCm, tbwKg, doses = [], evalTimeMs 
 
   return {
     ...weightInfo,
+    bsaM2: calculateDuBoisBsaM2(heightCm, tbwKg),
     residualHeparinIu,
     protamineMg,
     protamineRounded10Mg,

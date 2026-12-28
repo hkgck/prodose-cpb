@@ -39,6 +39,12 @@ const CASE_HEADERS = [
   'createdByRole',
   'createdAt',
   'updatedAt',
+  'bsaM2',
+  'eventsJson',
+  'bypassMin',
+  'crossClampMin',
+  'circArrestMin',
+  'acpMin',
 ];
 
 const DOSE_HEADERS = [
@@ -76,6 +82,11 @@ function ensureSheet(ss, name, headers) {
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
     sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
     sheet.setFrozenRows(1);
+  } else if (sheet.getLastColumn() < headers.length) {
+    const startCol = sheet.getLastColumn() + 1;
+    const missing = headers.slice(startCol - 1);
+    sheet.getRange(1, startCol, 1, missing.length).setValues([missing]);
+    sheet.getRange(1, startCol, 1, missing.length).setFontWeight('bold');
   }
   return sheet;
 }
@@ -134,6 +145,15 @@ function readAllCases(ss) {
     const doses = (dosesByCase[cid] || []).sort(
       (a, b) => Date.parse(a.administeredAt) - Date.parse(b.administeredAt)
     );
+    let events = [];
+    if (c.eventsJson) {
+      try {
+        const parsed = JSON.parse(String(c.eventsJson));
+        if (Array.isArray(parsed)) events = parsed;
+      } catch (ignore) {
+        events = [];
+      }
+    }
     return {
       id: cid,
       pumpNumber: Number(c.pumpNumber) || 0,
@@ -150,15 +170,31 @@ function readAllCases(ss) {
         c.effectiveWeightKg === '' || c.effectiveWeightKg === null
           ? null
           : Number(c.effectiveWeightKg),
+      bsaM2: c.bsaM2 === '' || c.bsaM2 === null || c.bsaM2 === undefined ? null : Number(c.bsaM2),
       residualHeparinIu:
         c.residualHeparinIu === '' || c.residualHeparinIu === null
           ? 0
           : Number(c.residualHeparinIu),
       protamineMg:
         c.protamineMg === '' || c.protamineMg === null ? 0 : Number(c.protamineMg),
+      bypassMin:
+        c.bypassMin === '' || c.bypassMin === null || c.bypassMin === undefined
+          ? null
+          : Number(c.bypassMin),
+      crossClampMin:
+        c.crossClampMin === '' || c.crossClampMin === null || c.crossClampMin === undefined
+          ? null
+          : Number(c.crossClampMin),
+      circArrestMin:
+        c.circArrestMin === '' || c.circArrestMin === null || c.circArrestMin === undefined
+          ? null
+          : Number(c.circArrestMin),
+      acpMin:
+        c.acpMin === '' || c.acpMin === null || c.acpMin === undefined ? null : Number(c.acpMin),
       createdByName: String(c.createdByName || ''),
       createdByRole: String(c.createdByRole || ''),
       doses,
+      events,
       createdAt: String(c.createdAt || ''),
       updatedAt: String(c.updatedAt || ''),
     };

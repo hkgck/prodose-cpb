@@ -346,10 +346,93 @@ test('Google Spreadsheet sync uploads on entry, computes summary, and retrieves 
     assert.equal(refreshed.source, 'google_sheets');
     assert.equal(refreshed.cases[0].doses.length, 2);
 
+    // Patch CPB key events and verify BSA + durations sync to sheet
+    const patchEventsRes = await fetch(`${srv.baseUrl}/api/cases/${created.case.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        events: [
+          {
+            id: 'ev-hep',
+            eventType: 'heparin_loading',
+            timestamp: '2026-12-28T08:00:00.000Z',
+            recordedByName: 'Alex',
+            recordedByRole: 'Perfusionist',
+          },
+          {
+            id: 'ev-bp-on',
+            eventType: 'bypass_on',
+            timestamp: '2026-12-28T08:15:00.000Z',
+            recordedByName: 'Alex',
+            recordedByRole: 'Perfusionist',
+          },
+          {
+            id: 'ev-xc-on',
+            eventType: 'xclamp_on',
+            timestamp: '2026-12-28T08:25:00.000Z',
+            recordedByName: 'Alex',
+            recordedByRole: 'Perfusionist',
+          },
+          {
+            id: 'ev-ca-on',
+            eventType: 'circ_arrest_on',
+            timestamp: '2026-12-28T08:40:00.000Z',
+            recordedByName: 'Alex',
+            recordedByRole: 'Perfusionist',
+          },
+          {
+            id: 'ev-acp-on',
+            eventType: 'acp_on',
+            timestamp: '2026-12-28T08:42:00.000Z',
+            recordedByName: 'Alex',
+            recordedByRole: 'Perfusionist',
+          },
+          {
+            id: 'ev-acp-off',
+            eventType: 'acp_off',
+            timestamp: '2026-12-28T08:52:00.000Z',
+            recordedByName: 'Alex',
+            recordedByRole: 'Perfusionist',
+          },
+          {
+            id: 'ev-ca-off',
+            eventType: 'circ_arrest_off',
+            timestamp: '2026-12-28T08:55:00.000Z',
+            recordedByName: 'Alex',
+            recordedByRole: 'Perfusionist',
+          },
+          {
+            id: 'ev-xc-off',
+            eventType: 'xclamp_off',
+            timestamp: '2026-12-28T09:10:00.000Z',
+            recordedByName: 'Alex',
+            recordedByRole: 'Perfusionist',
+          },
+          {
+            id: 'ev-bp-off',
+            eventType: 'bypass_off',
+            timestamp: '2026-12-28T09:35:00.000Z',
+            recordedByName: 'Alex',
+            recordedByRole: 'Perfusionist',
+          },
+        ],
+      }),
+    });
+    assert.equal(patchEventsRes.status, 200);
+    const updatePayload = mockSheet.receivedActions.find((a) => a.action === 'updateCase');
+    assert.ok(updatePayload, 'expected updateCase POST to mock sheet');
+    assert.equal(updatePayload.payload.case.bsaM2, 2.01);
+    assert.equal(updatePayload.payload.case.bypassMin, 80);
+    assert.equal(updatePayload.payload.case.crossClampMin, 45);
+    assert.equal(updatePayload.payload.case.circArrestMin, 15);
+    assert.equal(updatePayload.payload.case.acpMin, 10);
+    assert.equal(JSON.parse(updatePayload.payload.case.eventsJson).length, 9);
+
     // Apps Script template route serves Code.gs
     const scriptText = await fetch(`${srv.baseUrl}/api/sync/apps-script`).then((r) => r.text());
     assert.match(scriptText, /function doPost/);
     assert.match(scriptText, /LockService/);
+    assert.match(scriptText, /eventsJson/);
   } finally {
     await srv.close();
     await mockSheet.close();

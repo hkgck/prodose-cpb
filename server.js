@@ -5,7 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  VALID_EVENT_TYPES,
   VALID_ROLES,
+  calculateCaseEventDurations,
   calculateProdose,
   formatPumpRemark,
   validatePumpNumber,
@@ -24,6 +26,7 @@ const VALID_TIME_MODES = new Set(['realtime', 'manual']);
 const VALID_STATUSES = new Set(['active', 'completed']);
 const VALID_DOSE_TYPES = new Set(['initial', 'prime', 'bolus']);
 const VALID_ROLE_SET = new Set(VALID_ROLES);
+const VALID_EVENT_TYPE_SET = new Set(VALID_EVENT_TYPES);
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -63,6 +66,37 @@ function sortDoses(doses) {
   return [...doses].sort((a, b) => Date.parse(a.administeredAt) - Date.parse(b.administeredAt));
 }
 
+function normalizeEvents(rawEvents, fallbackIso = new Date().toISOString()) {
+  let list = rawEvents;
+  if (typeof list === 'string') {
+    try {
+      list = JSON.parse(list);
+    } catch {
+      list = [];
+    }
+  }
+  if (!Array.isArray(list)) return [];
+  const normalized = [];
+  for (const ev of list.slice(0, 200)) {
+    if (!ev || typeof ev !== 'object') continue;
+    const eventType = String(ev.eventType || '').toLowerCase();
+    if (!VALID_EVENT_TYPE_SET.has(eventType)) continue;
+    const timestamp = safeIso(ev.timestamp, fallbackIso);
+    if (!timestamp) continue;
+    normalized.push({
+      id: String(ev.id || crypto.randomUUID()),
+      eventType,
+      timestamp,
+      recordedByName: clampString(String(ev.recordedByName || ''), 80),
+      recordedByRole: normalizeRole(ev.recordedByRole) || 'Perfusionist',
+    });
+  }
+  return normalized.sort((a, b) => {
+    const dt = Date.parse(a.timestamp) - Date.parse(b.timestamp);
+    return dt !== 0 ? dt : String(a.id).localeCompare(String(b.id));
+  });
+}
+
 function roundNum(val, decimals = 1) {
   if (!Number.isFinite(val)) return 0;
   const factor = Math.pow(10, decimals);
@@ -81,13 +115,22 @@ function buildSheetCaseSummary(caseObj) {
     doses: caseObj.doses || [],
     evalTimeMs: evalMs,
   });
+  const events = normalizeEvents(caseObj.events ?? caseObj.eventsJson, caseObj.caseStartTime);
+  const durations = calculateCaseEventDurations(events, evalMs);
   return {
     ...caseObj,
     pumpRemark: formatPumpRemark(caseObj.pumpNumber, caseObj.caseStartTime),
     ibwKg: roundNum(calc.ibwKg, 1),
     effectiveWeightKg: roundNum(calc.effectiveWeightKg, 1),
+    bsaM2: roundNum(calc.bsaM2, 2),
     residualHeparinIu: Math.round(calc.residualHeparinIu),
     protamineMg: roundNum(calc.protamineMg, 1),
+    events,
+    eventsJson: JSON.stringify(events),
+    bypassMin: durations.bypass.hasEvents ? roundNum(durations.bypass.totalMin, 1) : '',
+    crossClampMin: durations.crossClamp.hasEvents ? roundNum(durations.crossClamp.totalMin, 1) : '',
+    circArrestMin: durations.circArrest.hasEvents ? roundNum(durations.circArrest.totalMin, 1) : '',
+    acpMin: durations.acp.hasEvents ? roundNum(durations.acp.totalMin, 1) : '',
   };
 }
 
@@ -157,6 +200,7 @@ function normalizeIncomingCase(raw) {
         }))
       )
     : [];
+  const events = normalizeEvents(raw.events ?? raw.eventsJson, caseStartTime);
 
   return {
     id: String(raw.id || crypto.randomUUID()),
@@ -177,6 +221,7 @@ function normalizeIncomingCase(raw) {
     effectiveWeightKg: Number.isFinite(Number(raw.effectiveWeightKg))
       ? Number(raw.effectiveWeightKg)
       : undefined,
+    bsaM2: Number.isFinite(Number(raw.bsaM2)) ? Number(raw.bsaM2) : undefined,
     residualHeparinIu: Number.isFinite(Number(raw.residualHeparinIu))
       ? Number(raw.residualHeparinIu)
       : undefined,
@@ -184,6 +229,7 @@ function normalizeIncomingCase(raw) {
     createdByName: clampString(String(raw.createdByName || ''), 80) || 'Team Member',
     createdByRole: normalizeRole(raw.createdByRole) || 'Perfusionist',
     doses,
+    events,
     createdAt: safeIso(raw.createdAt, caseStartTime),
     updatedAt: safeIso(raw.updatedAt, caseStartTime),
   };
@@ -754,6 +800,8 @@ export function createApp(
           }
         }
 
+        const events = normalizeEvents(body.events, caseStartTime);
+
         const newCase = buildSheetCaseSummary({
           id: crypto.randomUUID(),
           pumpNumber,
@@ -768,6 +816,7 @@ export function createApp(
           createdByName,
           createdByRole,
           doses: sortDoses(doses),
+          events,
           createdAt: nowIso,
           updatedAt: nowIso,
         });
@@ -900,6 +949,9 @@ export function createApp(
             return;
           }
           updated.tbwKg = w;
+        }
+        if (body.events !== undefined) {
+          updated.events = normalizeEvents(body.events, updated.caseStartTime);
         }
 
         updated.updatedAt = new Date().toISOString();

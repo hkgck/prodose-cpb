@@ -1,6 +1,9 @@
 import {
+  EVENT_TYPE_LABELS,
+  VALID_EVENT_TYPES,
   VALID_ROLES,
   buildDecayCurvePoints,
+  calculateCaseEventDurations,
   calculateProdose,
   formatDateTimeLocal,
   formatPumpRemark,
@@ -8,7 +11,21 @@ import {
   validatePumpNumber,
 } from '/prodose.js';
 
+// Update this constant and redeploy the app to change the department entry password.
+const APP_ACCESS_PASSWORD = 'pwhcardiac';
 const LOGIN_KEY = 'prodose_local_login_v2';
+
+function computeAccessToken(secret) {
+  let h = 2166136261;
+  const s = String(secret ?? '');
+  for (let i = 0; i < s.length; i += 1) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return `v1-${(h >>> 0).toString(16)}`;
+}
+
+const EXPECTED_ACCESS_TOKEN = computeAccessToken(APP_ACCESS_PASSWORD);
 
 const state = {
   cases: [],
@@ -16,6 +33,7 @@ const state = {
   searchQuery: '',
   currentCaseId: null,
   editingDoseId: null,
+  editingEventId: null,
   pendingPumpNumber: null,
   pendingMatches: [],
   syncStatus: 'connecting',
@@ -58,9 +76,14 @@ function loadSavedUser() {
       parsed &&
       typeof parsed.name === 'string' &&
       parsed.name.trim() &&
-      VALID_ROLES.includes(parsed.role)
+      VALID_ROLES.includes(parsed.role) &&
+      parsed.accessToken === EXPECTED_ACCESS_TOKEN
     ) {
-      return { name: parsed.name.trim(), role: parsed.role };
+      return {
+        name: parsed.name.trim(),
+        role: parsed.role,
+        accessToken: parsed.accessToken,
+      };
     }
   } catch {
     // ignore storage failures
@@ -326,6 +349,7 @@ function readRouteCaseId() {
 function navigateToLobby() {
   state.currentCaseId = null;
   state.editingDoseId = null;
+  state.editingEventId = null;
   window.history.pushState({}, '', '/');
   render();
 }
@@ -333,6 +357,7 @@ function navigateToLobby() {
 function navigateToCase(caseId) {
   state.currentCaseId = caseId;
   state.editingDoseId = null;
+  state.editingEventId = null;
   state.pendingPumpNumber = null;
   window.history.pushState({}, '', `/case/${encodeURIComponent(caseId)}`);
   syncFormInputsFromCase();
@@ -827,6 +852,134 @@ function renderDoseTables(caseObj, calc) {
   }
 }
 
+function formatEventDuration(totalMs) {
+  if (!Number.isFinite(totalMs) || totalMs < 0) return '--';
+  const totalSec = Math.floor(totalMs / 1000);
+  const totalMin = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${totalMin}m ${String(secs).padStart(2, '0')}s`;
+}
+
+function eventTagClass(eventType) {
+  if (eventType === 'heparin_loading') return 'ev-tag-heparin';
+  if (String(eventType).endsWith('_on')) return 'ev-tag-on';
+  return 'ev-tag-off';
+}
+
+function renderEventTimersLive(caseObj, evalMs) {
+  const summary = calculateCaseEventDurations(caseObj.events || [], evalMs);
+  const count = summary.sortedEvents.length;
+  const activeCount = ['bypass', 'crossClamp', 'circArrest', 'acp'].filter(
+    (k) => summary[k].isActive
+  ).length;
+  $('eventsActiveSummary').textContent =
+    `${count} event${count === 1 ? '' : 's'}${activeCount > 0 ? ` · ${activeCount} ON` : ''}`;
+
+  $('evHeparinLoadingTime').textContent =
+    summary.heparinLoadingMs !== null
+      ? formatShortDateTime(summary.heparinLoadingMs)
+      : 'Not recorded';
+
+  const mapping = [
+    { key: 'bypass', card: 'timerBypassCard', badge: 'timerBypassBadge', val: 'timerBypassVal', onBtn: 'btnEvBypassOn', offBtn: 'btnEvBypassOff' },
+    { key: 'crossClamp', card: 'timerXclampCard', badge: 'timerXclampBadge', val: 'timerXclampVal', onBtn: 'btnEvXclampOn', offBtn: 'btnEvXclampOff' },
+    { key: 'circArrest', card: 'timerCircArrestCard', badge: 'timerCircArrestBadge', val: 'timerCircArrestVal', onBtn: 'btnEvCircArrestOn', offBtn: 'btnEvCircArrestOff' },
+    { key: 'acp', card: 'timerAcpCard', badge: 'timerAcpBadge', val: 'timerAcpVal', onBtn: 'btnEvAcpOn', offBtn: 'btnEvAcpOff' },
+  ];
+
+  for (const m of mapping) {
+    const tr = summary[m.key];
+    $(m.card).classList.toggle('event-timer-live', tr.isActive);
+    $(m.badge).classList.toggle('hidden', !tr.isActive);
+    $(m.val).textContent = tr.hasEvents ? formatEventDuration(tr.totalMs) : '--';
+    $(m.onBtn).classList.toggle('event-btn-active', tr.isActive);
+    $(m.offBtn).classList.toggle('event-btn-suggested', tr.isActive);
+  }
+}
+
+function renderEventsLog(caseObj) {
+  const wrap = $('eventsLogWrap');
+  const summary = calculateCaseEventDurations(caseObj.events || [], getEvalTimeMs(caseObj));
+  const events = summary.sortedEvents;
+  if (events.length === 0) {
+    wrap.innerHTML =
+      '<p class="muted small" style="margin:0">No key events logged yet. Tap any button above to record a timestamp.</p>';
+    return;
+  }
+
+  wrap.innerHTML = events
+    .map((ev) => {
+      const label = EVENT_TYPE_LABELS[ev.eventType] || ev.eventType;
+      if (state.editingEventId === ev.id) {
+        return `
+          <div class="event-log-row">
+            <div class="event-edit-row">
+              <span class="ev-tag ${eventTagClass(ev.eventType)}">${escapeHtml(label)}</span>
+              <input id="editEventTimeInput" type="datetime-local" value="${escapeHtml(formatDateTimeLocal(ev.timestamp))}" />
+              <button class="btn btn-primary btn-sm" type="button" data-save-ev="${escapeHtml(ev.id)}">Save</button>
+              <button class="btn btn-ghost btn-sm" type="button" data-cancel-ev="1">Cancel</button>
+            </div>
+          </div>
+        `;
+      }
+      return `
+        <div class="event-log-row">
+          <div class="event-log-main">
+            <span class="ev-tag ${eventTagClass(ev.eventType)}">${escapeHtml(label)}</span>
+            <strong class="mono small">${escapeHtml(formatShortDateTime(ev.timestamp))}</strong>
+            <span class="small muted">${escapeHtml(formatAuthor(ev.recordedByName, ev.recordedByRole))}</span>
+          </div>
+          <div class="row-actions">
+            <button class="btn btn-ghost btn-sm" type="button" data-edit-ev="${escapeHtml(ev.id)}">Edit</button>
+            <button class="btn btn-danger-outline btn-sm" type="button" data-del-ev="${escapeHtml(ev.id)}">Delete</button>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  wrap.querySelectorAll('[data-edit-ev]').forEach((btn) => {
+    btn.onclick = () => {
+      state.editingEventId = btn.getAttribute('data-edit-ev');
+      renderEventsLog(caseObj);
+      const inp = $('editEventTimeInput');
+      if (inp) inp.focus();
+    };
+  });
+  wrap.querySelectorAll('[data-cancel-ev]').forEach((btn) => {
+    btn.onclick = () => {
+      state.editingEventId = null;
+      renderEventsLog(caseObj);
+    };
+  });
+  wrap.querySelectorAll('[data-save-ev]').forEach((btn) => {
+    btn.onclick = async () => {
+      const evId = btn.getAttribute('data-save-ev');
+      const inp = $('editEventTimeInput');
+      const iso = inp ? parseDateTimeLocal(inp.value) : null;
+      if (!iso) {
+        showToast('Enter a valid event date and time.');
+        return;
+      }
+      const nextEvents = (caseObj.events || []).map((ev) =>
+        ev.id === evId ? { ...ev, timestamp: iso } : ev
+      );
+      state.editingEventId = null;
+      await patchCurrentCase({ events: nextEvents });
+      showToast('Event time updated');
+    };
+  });
+  wrap.querySelectorAll('[data-del-ev]').forEach((btn) => {
+    btn.onclick = async () => {
+      const evId = btn.getAttribute('data-del-ev');
+      const nextEvents = (caseObj.events || []).filter((ev) => ev.id !== evId);
+      if (state.editingEventId === evId) state.editingEventId = null;
+      await patchCurrentCase({ events: nextEvents });
+      showToast('Event removed');
+    };
+  });
+}
+
 function renderCaseDetailLive(caseObj) {
   const evalMs = getEvalTimeMs(caseObj);
   const calc = calculateProdose({
@@ -862,6 +1015,9 @@ function renderCaseDetailLive(caseObj) {
   $('suggestedDoseHint').textContent = `300 IU/kg ≈ ${formatNum(calc.suggestedInitialDoseIu)} IU`;
   $('derivedIbw').textContent = `${formatNum(calc.ibwKg, 1)} kg`;
   $('derivedWeff').textContent = `${formatNum(calc.effectiveWeightKg, 1)} kg`;
+  $('derivedBsa').textContent = Number.isFinite(calc.bsaM2)
+    ? `${formatNum(calc.bsaM2, 2)} m²`
+    : '-- m²';
   $('weightCapBadge').classList.toggle('hidden', !calc.usedTbwCap);
   $('obesityWarning').classList.toggle('hidden', !calc.obesityCaution);
 
@@ -876,6 +1032,7 @@ function renderCaseDetailLive(caseObj) {
 
   renderDecayChart(caseObj, evalMs);
   renderDoseTables(caseObj, calc);
+  renderEventTimersLive(caseObj, evalMs);
 }
 
 function renderCaseView() {
@@ -905,6 +1062,7 @@ function renderCaseView() {
 
   syncFormInputsFromCase();
   renderCaseDetailLive(c);
+  renderEventsLog(c);
 }
 
 function render() {
@@ -1167,6 +1325,7 @@ function bindEvents() {
     e.preventDefault();
     const role = state.selectedLoginRole;
     const name = $('loginNameInput').value.trim();
+    const password = $('loginPasswordInput').value;
     if (!VALID_ROLES.includes(role)) {
       $('loginError').textContent = 'Please select whether you are an Anaesthetist or Perfusionist.';
       $('loginError').classList.remove('hidden');
@@ -1177,7 +1336,15 @@ function bindEvents() {
       $('loginError').classList.remove('hidden');
       return;
     }
-    saveUser({ name, role });
+    if (password !== APP_ACCESS_PASSWORD) {
+      $('loginError').textContent = 'Incorrect app password. Please try again.';
+      $('loginError').classList.remove('hidden');
+      $('loginPasswordInput').focus();
+      $('loginPasswordInput').select();
+      return;
+    }
+    $('loginPasswordInput').value = '';
+    saveUser({ name, role, accessToken: EXPECTED_ACCESS_TOKEN });
     render();
     await reloadData({ silent: true, useRefreshQuery: true });
     showToast(`Signed in as ${name} (${role})`);
@@ -1186,6 +1353,7 @@ function bindEvents() {
   $('switchUserBtn').onclick = () => {
     state.selectedLoginRole = state.user?.role || '';
     $('loginNameInput').value = state.user?.name || '';
+    $('loginPasswordInput').value = '';
     saveUser(null);
     render();
   };
@@ -1205,6 +1373,41 @@ function bindEvents() {
   $('doseTimeNowBtn').onclick = () => {
     $('doseTimeInput').value = formatDateTimeLocal(Date.now());
   };
+  $('eventTimeClearBtn').onclick = () => {
+    $('eventCustomTimeInput').value = '';
+    showToast('Event buttons will stamp current time');
+  };
+  document.querySelectorAll('[data-event-type]').forEach((btn) => {
+    btn.onclick = async () => {
+      const c = getCurrentCase();
+      if (!c || !state.user) return;
+      const eventType = btn.getAttribute('data-event-type');
+      if (!VALID_EVENT_TYPES.includes(eventType)) return;
+      const customRaw = $('eventCustomTimeInput').value;
+      const timestamp = customRaw ? parseDateTimeLocal(customRaw) : new Date().toISOString();
+      if (!timestamp) {
+        showToast('Enter a valid custom event date/time.');
+        return;
+      }
+      const id =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `ev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+      const nextEvents = [
+        ...(c.events || []),
+        {
+          id,
+          eventType,
+          timestamp,
+          recordedByName: state.user.name,
+          recordedByRole: state.user.role,
+        },
+      ];
+      $('eventCustomTimeInput').value = '';
+      await patchCurrentCase({ events: nextEvents });
+      showToast(`Recorded ${EVENT_TYPE_LABELS[eventType] || eventType}`);
+    };
+  });
 
   // Pump Number Check (0-1000)
   $('pumpCheckForm').addEventListener('submit', (e) => {
