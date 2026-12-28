@@ -1,30 +1,79 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  buildCaseSummaryMarkdown,
+  buildCaseSummaryPdfBytes,
   buildDecayCurvePoints,
   calculateCaseEventDurations,
   calculateDevineIbwKg,
   calculateDuBoisBsaM2,
   calculateEffectiveWeightKg,
   calculateProdose,
+  decodeSheetCell,
+  encodeSheetCell,
   formatPumpRemark,
+  getCaseBaselineActSec,
+  getFiscalYearPrefix,
+  shiftAlnum,
   validatePumpNumber,
 } from '../src/prodose.js';
 
-test('validatePumpNumber accepts integers 0-1000 and rejects invalid values', () => {
-  assert.deepEqual(validatePumpNumber(0), { ok: true, pumpNumber: 0 });
-  assert.deepEqual(validatePumpNumber('42'), { ok: true, pumpNumber: 42 });
-  assert.deepEqual(validatePumpNumber(1000), { ok: true, pumpNumber: 1000 });
+test('getFiscalYearPrefix computes Apr-Mar financial-year prefix correctly', () => {
+  assert.equal(getFiscalYearPrefix(new Date(2026, 2, 31)), '2526');
+  assert.equal(getFiscalYearPrefix(new Date(2026, 3, 1)), '2627');
+  assert.equal(getFiscalYearPrefix(new Date(2026, 11, 28)), '2627');
+  assert.equal(getFiscalYearPrefix(new Date(2027, 2, 31)), '2627');
+  assert.equal(getFiscalYearPrefix(new Date(2027, 3, 1)), '2728');
+  assert.equal(getFiscalYearPrefix(new Date(2028, 2, 31)), '2728');
+});
 
-  for (const bad of [-1, 1001, 12.5, '12.5', '', '   ', 'abc', null, undefined, '1e2']) {
+test('validatePumpNumber accepts two-part FY prefix + 0-9999 without leading zeros and rejects invalid values', () => {
+  assert.deepEqual(validatePumpNumber(0, '2627'), {
+    ok: true,
+    pumpPrefix: '2627',
+    pumpSeq: 0,
+    pumpNumber: '2627-0',
+  });
+  assert.deepEqual(validatePumpNumber('42', '2627'), {
+    ok: true,
+    pumpPrefix: '2627',
+    pumpSeq: 42,
+    pumpNumber: '2627-42',
+  });
+  assert.deepEqual(validatePumpNumber('2627-0042'), {
+    ok: true,
+    pumpPrefix: '2627',
+    pumpSeq: 42,
+    pumpNumber: '2627-42',
+  });
+  assert.deepEqual(validatePumpNumber('2728-9999'), {
+    ok: true,
+    pumpPrefix: '2728',
+    pumpSeq: 9999,
+    pumpNumber: '2728-9999',
+  });
+
+  for (const bad of [-1, 10000, '2627-10000', '26-42', 12.5, '12.5', '', '   ', 'abc', null, undefined, '1e2']) {
     assert.equal(validatePumpNumber(bad).ok, false, `expected ${String(bad)} to be invalid`);
   }
+  assert.equal(validatePumpNumber('42', '26').ok, false);
+});
+
+test('shiftAlnum / encodeSheetCell / decodeSheetCell round-trip accurately with legacy fallback', () => {
+  assert.equal(shiftAlnum('0129abzABZ-.:', 1), '1230bcaBCA-.:');
+  assert.equal(encodeSheetCell('2627-42'), '~3738-53');
+  assert.equal(decodeSheetCell('~3738-53'), '2627-42');
+  assert.equal(decodeSheetCell(encodeSheetCell('Alex Chan (Perfusionist)')), 'Alex Chan (Perfusionist)');
+  assert.equal(decodeSheetCell(encodeSheetCell('~literal~test!')), '~literal~test!');
+  assert.equal(encodeSheetCell(''), '');
+  assert.equal(encodeSheetCell(null), '');
+  assert.equal(decodeSheetCell('legacy-plain'), 'legacy-plain');
 });
 
 test('formatPumpRemark includes pump number and formatted start date/time', () => {
   const iso = new Date(2026, 11, 28, 8, 15, 0).toISOString();
-  assert.equal(formatPumpRemark(42, iso), 'Pump #42 · 2026-12-28 08:15');
-  assert.equal(formatPumpRemark(0, iso), 'Pump #0 · 2026-12-28 08:15');
+  assert.equal(formatPumpRemark('2627-42', iso), 'Pump #2627-42 · 2026-12-28 08:15');
+  assert.equal(formatPumpRemark('2627-0', iso), 'Pump #2627-0 · 2026-12-28 08:15');
 });
 
 test('Devine IBW matches reference values for male and female', () => {
@@ -158,4 +207,85 @@ test('calculateCaseEventDurations handles multi-run intervals, unsorted inputs, 
   assert.equal(res.acp.isActive, true);
   assert.equal(res.acp.totalMin, 13); // 95 - 82
   assert.equal(res.sortedEvents.length, 11);
+});
+
+test('supplemental dose, getCaseBaselineActSec, Markdown summary, and PDF 1.4 summary export work', () => {
+  const t0 = Date.UTC(2026, 11, 28, 8, 0, 0);
+  const caseObj = {
+    id: 'case-1',
+    pumpNumber: '2627-42',
+    pumpRemark: 'Pump #2627-42 · 2026-12-28 08:00',
+    status: 'completed',
+    caseStartTime: new Date(t0).toISOString(),
+    timeMode: 'manual',
+    manualEndTime: new Date(t0 + 105 * 60000).toISOString(),
+    sex: 'male',
+    heightCm: 175,
+    tbwKg: 85,
+    createdByName: 'Alex',
+    createdByRole: 'Perfusionist',
+    protamineStartedAt: new Date(t0 + 105 * 60000).toISOString(),
+    protamineSnapshotHeparinIu: 18524,
+    protamineSnapshotMg: 185.2,
+    protamineSnapshotRounded10Mg: 190,
+    protamineStartedByName: 'Dr. Chan',
+    protamineStartedByRole: 'Anaesthetist',
+    postProtamineActSec: 128,
+    postProtamineActAt: new Date(t0 + 115 * 60000).toISOString(),
+    doses: [
+      {
+        id: 'd1',
+        doseType: 'initial',
+        doseIu: 26000,
+        administeredAt: new Date(t0).toISOString(),
+        preActSec: 122,
+        postActSec: 365,
+        recordedByName: 'Alex',
+        recordedByRole: 'Perfusionist',
+      },
+      {
+        id: 'd2',
+        doseType: 'supplemental',
+        doseIu: 5000,
+        administeredAt: new Date(t0 + 4 * 60000).toISOString(),
+        preActSec: 365,
+        postActSec: 482,
+        note: 'ACT < 400s',
+        recordedByName: 'Alex',
+        recordedByRole: 'Perfusionist',
+      },
+    ],
+    events: [
+      { id: 'e1', eventType: 'bypass_on', timestamp: new Date(t0 + 10 * 60000).toISOString(), recordedByName: 'Alex', recordedByRole: 'Perfusionist' },
+      { id: 'e2', eventType: 'bypass_off', timestamp: new Date(t0 + 95 * 60000).toISOString(), recordedByName: 'Alex', recordedByRole: 'Perfusionist' },
+    ],
+  };
+
+  const calc = calculateProdose({
+    sex: caseObj.sex,
+    heightCm: caseObj.heightCm,
+    tbwKg: caseObj.tbwKg,
+    doses: caseObj.doses,
+    evalTimeMs: t0 + 105 * 60000,
+  });
+  assert.equal(calc.totalHeparinIu, 31000);
+  assert.equal(getCaseBaselineActSec(caseObj), 122);
+
+  const md = buildCaseSummaryMarkdown(caseObj, t0 + 105 * 60000);
+  assert.ok(md.includes('Pump #2627-42'));
+  assert.ok(md.includes('Pre-CPB Supplemental'));
+  assert.ok(md.includes('122 s'));
+  assert.ok(md.includes('128 s'));
+  assert.ok(md.includes('+6 s'));
+  assert.ok(md.includes('185.2 mg'));
+
+  const pdfBytes = buildCaseSummaryPdfBytes(caseObj, t0 + 105 * 60000);
+  assert.ok(pdfBytes instanceof Uint8Array);
+  assert.ok(pdfBytes.length > 1000);
+  const pdfText = new TextDecoder('ascii').decode(pdfBytes);
+  assert.ok(pdfText.startsWith('%PDF-1.4\n'));
+  assert.ok(pdfText.includes('xref\n'));
+  assert.ok(pdfText.includes('startxref\n'));
+  assert.ok(pdfText.trimEnd().endsWith('%%EOF'));
+  assert.ok(pdfText.includes('Pump #2627-42'));
 });

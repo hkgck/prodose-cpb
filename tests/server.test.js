@@ -138,7 +138,7 @@ test('Pump number validation, role validation, duplicate pump creation, and SSE 
               event: eventMatch[1].trim(),
               data: JSON.parse(dataMatch[1]),
             });
-            if (receivedEvents.length >= 4) {
+            if (receivedEvents.length >= 6) {
               req.destroy();
               resolve();
             }
@@ -167,7 +167,7 @@ test('Pump number validation, role validation, duplicate pump creation, and SSE 
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        pumpNumber: 1001,
+        pumpNumber: 10000,
         createdByName: 'Alex',
         createdByRole: 'Perfusionist',
       }),
@@ -186,11 +186,12 @@ test('Pump number validation, role validation, duplicate pump creation, and SSE 
     });
     assert.equal(badRole.status, 400);
 
-    // Create Pump #0 (valid lower boundary)
+    // Create Pump #2627-0 (valid lower boundary)
     const r1 = await fetch(`${srv.baseUrl}/api/cases`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        pumpPrefix: '2627',
         pumpNumber: 0,
         caseStartTime: '2026-12-28T08:00:00.000Z',
         timeMode: 'realtime',
@@ -203,10 +204,10 @@ test('Pump number validation, role validation, duplicate pump creation, and SSE 
     });
     assert.equal(r1.status, 201);
     const { case: c1 } = await r1.json();
-    assert.equal(c1.pumpNumber, 0);
-    assert.match(c1.pumpRemark, /^Pump #0 · /);
+    assert.equal(c1.pumpNumber, '2627-0');
+    assert.match(c1.pumpRemark, /^Pump #2627-0 · /);
 
-    // Add dose by Anaesthetist
+    // Add initial dose with baseline pre-ACT and low 3-min post-ACT
     const rDose = await fetch(`${srv.baseUrl}/api/cases/${c1.id}/doses`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -214,6 +215,8 @@ test('Pump number validation, role validation, duplicate pump creation, and SSE 
         doseType: 'initial',
         doseIu: 26000,
         administeredAt: '2026-12-28T08:05:00.000Z',
+        preActSec: 124,
+        postActSec: 365,
         note: 'Loading bolus',
         recordedByName: 'Dr. Chan',
         recordedByRole: 'Anaesthetist',
@@ -223,13 +226,56 @@ test('Pump number validation, role validation, duplicate pump creation, and SSE 
     const doseData = await rDose.json();
     assert.equal(doseData.case.doses.length, 1);
     assert.equal(doseData.dose.recordedByRole, 'Anaesthetist');
+    assert.equal(doseData.dose.preActSec, 124);
+    assert.equal(doseData.dose.postActSec, 365);
+    assert.equal(doseData.case.baselineActSec, 124);
 
-    // Create duplicate Pump #0 with custom start time
+    // Add supplemental heparin dose (for ACT < 400 s)
+    const rSupp = await fetch(`${srv.baseUrl}/api/cases/${c1.id}/doses`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        doseType: 'supplemental',
+        doseIu: 5000,
+        administeredAt: '2026-12-28T08:09:00.000Z',
+        preActSec: 365,
+        postActSec: 482,
+        note: 'Pre-CPB supplemental',
+        recordedByName: 'Alex',
+        recordedByRole: 'Perfusionist',
+      }),
+    });
+    assert.equal(rSupp.status, 201);
+    const suppData = await rSupp.json();
+    assert.equal(suppData.dose.doseType, 'supplemental');
+    assert.equal(suppData.dose.postActSec, 482);
+
+    // Patch protamine snapshot & post-protamine ACT
+    const rProt = await fetch(`${srv.baseUrl}/api/cases/${c1.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        protamineStartedAt: '2026-12-28T09:45:00.000Z',
+        protamineSnapshotHeparinIu: 18500,
+        protamineSnapshotMg: 185.0,
+        protamineSnapshotRounded10Mg: 190,
+        protamineStartedByName: 'Dr. Chan',
+        protamineStartedByRole: 'Anaesthetist',
+        postProtamineActSec: 128,
+      }),
+    });
+    assert.equal(rProt.status, 200);
+    const protData = await rProt.json();
+    assert.equal(protData.case.protamineSnapshotHeparinIu, 18500);
+    assert.equal(protData.case.postProtamineActSec, 128);
+    assert.ok(protData.case.postProtamineActAt);
+
+    // Create duplicate Pump #2627-0 with custom start time
     const r2 = await fetch(`${srv.baseUrl}/api/cases`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        pumpNumber: 0,
+        pumpNumber: '2627-0',
         caseStartTime: '2026-12-28T14:30:00.000Z',
         timeMode: 'manual',
         manualEndTime: '2026-12-28T16:00:00.000Z',
@@ -246,8 +292,8 @@ test('Pump number validation, role validation, duplicate pump creation, and SSE 
     assert.equal(receivedEvents[0].event, 'snapshot');
     assert.equal(receivedEvents[1].data.reason, 'case_created');
     assert.equal(receivedEvents[2].data.reason, 'dose_added');
-    assert.equal(receivedEvents[3].data.reason, 'case_created');
-    assert.equal(receivedEvents[3].data.cases.length, 2);
+    assert.equal(receivedEvents[3].data.reason, 'dose_added');
+    assert.ok(receivedEvents.some((e) => e.data && e.data.cases && e.data.cases.length === 2));
   } finally {
     abortController.abort();
     await srv.close();
@@ -282,6 +328,7 @@ test('Google Spreadsheet sync uploads on entry, computes summary, and retrieves 
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        pumpPrefix: '2627',
         pumpNumber: 42,
         caseStartTime: startIso,
         timeMode: 'manual',
@@ -313,7 +360,7 @@ test('Google Spreadsheet sync uploads on entry, computes summary, and retrieves 
     assert.equal(dRes.status, 201);
     const addPayload = mockSheet.receivedActions.find((a) => a.action === 'addDose');
     assert.ok(addPayload, 'expected addDose POST to mock sheet');
-    assert.equal(addPayload.payload.pumpNumber, 42);
+    assert.equal(addPayload.payload.pumpNumber, '2627-42');
     assert.ok(addPayload.payload.case.residualHeparinIu > 0);
     assert.ok(addPayload.payload.case.protamineMg > 0);
     assert.equal(addPayload.payload.dose.recordedByRole, 'Perfusionist');

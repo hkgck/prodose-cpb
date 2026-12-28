@@ -125,19 +125,119 @@ export function calculateCaseEventDurations(events = [], evalTimeMs = Date.now()
   return out;
 }
 
-export function validatePumpNumber(value) {
+export const VALID_DOSE_TYPES = ['initial', 'supplemental', 'prime', 'bolus'];
+
+export const SHEET_CIPHER_PREFIX = '~';
+
+export function shiftAlnum(input, delta) {
+  const s = String(input ?? '');
+  let out = '';
+  for (let i = 0; i < s.length; i += 1) {
+    const c = s.charCodeAt(i);
+    if (c >= 48 && c <= 57) {
+      out += String.fromCharCode(48 + (((c - 48 + delta) % 10) + 10) % 10);
+    } else if (c >= 65 && c <= 90) {
+      out += String.fromCharCode(65 + (((c - 65 + delta) % 26) + 26) % 26);
+    } else if (c >= 97 && c <= 122) {
+      out += String.fromCharCode(97 + (((c - 97 + delta) % 26) + 26) % 26);
+    } else {
+      out += s[i];
+    }
+  }
+  return out;
+}
+
+export function encodeSheetCell(value) {
+  if (value === null || value === undefined || value === '') return '';
+  return `${SHEET_CIPHER_PREFIX}${shiftAlnum(String(value), 1)}`;
+}
+
+export function decodeSheetCell(value) {
+  if (value === null || value === undefined || value === '') return '';
+  if (value instanceof Date) return value.toISOString();
+  const s = String(value);
+  if (s.startsWith(SHEET_CIPHER_PREFIX)) {
+    return shiftAlnum(s.slice(SHEET_CIPHER_PREFIX.length), -1);
+  }
+  return s;
+}
+
+export function getFiscalYearPrefix(dateInput = Date.now()) {
+  const ms = toMs(dateInput);
+  const d = Number.isFinite(ms) ? new Date(ms) : new Date();
+  const year = d.getFullYear();
+  const startYear = d.getMonth() >= 3 ? year : year - 1;
+  const yyStart = String(((startYear % 100) + 100) % 100).padStart(2, '0');
+  const yyEnd = String((((startYear + 1) % 100) + 100) % 100).padStart(2, '0');
+  return `${yyStart}${yyEnd}`;
+}
+
+export function getDoseTypeLabel(type) {
+  if (type === 'initial') return 'Initial Loading';
+  if (type === 'supplemental') return 'Pre-CPB Supplemental';
+  if (type === 'prime') return 'Pump Prime';
+  return 'CPB Bolus';
+}
+
+export function getCaseBaselineActSec(caseObj) {
+  if (!caseObj) return null;
+  const sorted = sortDosesChronologically(caseObj.doses || []);
+  for (const item of sorted) {
+    if (String(item.dose.doseType || '').toLowerCase() === 'initial') {
+      const act = Number(item.dose.preActSec);
+      if (Number.isFinite(act) && act > 0) {
+        return Math.round(act);
+      }
+    }
+  }
+  const fallback = Number(caseObj.baselineActSec);
+  if (Number.isFinite(fallback) && fallback > 0) {
+    return Math.round(fallback);
+  }
+  return null;
+}
+
+export function validatePumpNumber(value, prefixOverride = null) {
   if (value === null || value === undefined || value === '') {
-    return { ok: false, error: 'Pump number is required (whole number from 0 to 1000).' };
+    return { ok: false, error: 'Pump number is required (0 to 9999).' };
   }
-  const str = String(value).trim();
-  if (!/^\d+$/.test(str)) {
-    return { ok: false, error: 'Pump number must be a whole number from 0 to 1000.' };
+  const raw = String(value).trim();
+  let prefix;
+  let seqStr;
+
+  const compoundMatch = raw.match(/^(\d{4})-(\d+)$/);
+  if (compoundMatch) {
+    prefix = compoundMatch[1];
+    seqStr = compoundMatch[2];
+  } else if (/^\d+$/.test(raw)) {
+    seqStr = raw;
+    if (prefixOverride !== null && prefixOverride !== undefined && String(prefixOverride).trim() !== '') {
+      const cleanPrefix = String(prefixOverride).trim();
+      if (!/^\d{4}$/.test(cleanPrefix)) {
+        return { ok: false, error: 'Financial-year prefix must be 4 digits (e.g. 2627).' };
+      }
+      prefix = cleanPrefix;
+    } else {
+      prefix = getFiscalYearPrefix();
+    }
+  } else {
+    return {
+      ok: false,
+      error: 'Pump number must be a whole number from 0 to 9999 (or format 2627-42).',
+    };
   }
-  const num = Number(str);
-  if (!Number.isInteger(num) || num < 0 || num > 1000) {
-    return { ok: false, error: 'Pump number must be between 0 and 1000.' };
+
+  const seq = Number(seqStr);
+  if (!Number.isInteger(seq) || seq < 0 || seq > 9999) {
+    return { ok: false, error: 'Pump number sequence must be between 0 and 9999.' };
   }
-  return { ok: true, pumpNumber: num };
+
+  return {
+    ok: true,
+    pumpPrefix: prefix,
+    pumpSeq: seq,
+    pumpNumber: `${prefix}-${seq}`,
+  };
 }
 
 export function formatPumpRemark(pumpNumber, caseStartTimeIso) {
@@ -395,4 +495,444 @@ export function parseDateTimeLocal(value) {
   const parsed = new Date(value);
   const ms = parsed.getTime();
   return Number.isFinite(ms) ? parsed.toISOString() : null;
+}
+
+function fmtSummaryDateTime(iso) {
+  const ms = toMs(iso);
+  if (!Number.isFinite(ms)) return '-';
+  const d = new Date(ms);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(
+    d.getHours()
+  )}:${pad(d.getMinutes())}`;
+}
+
+function fmtSummaryDuration(tr) {
+  if (!tr || !tr.hasEvents) return '-';
+  const totalSec = Math.floor(Math.max(0, tr.totalMs) / 1000);
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${mins}m ${String(secs).padStart(2, '0')}s${tr.isActive ? ' (ON)' : ''}`;
+}
+
+function fmtSummaryNum(val, decimals = 0) {
+  if (!Number.isFinite(Number(val))) return '-';
+  return Number(val).toFixed(decimals);
+}
+
+function fmtSummaryAuthor(name, role) {
+  if (name && role) return `${name} (${role})`;
+  return name || role || '-';
+}
+
+function escMdCell(val) {
+  return String(val ?? '-').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+}
+
+export function buildCaseSummaryMarkdown(caseObj, evalTimeMs = Date.now()) {
+  if (!caseObj) return '';
+  const evalMs = toMs(evalTimeMs);
+  const safeEvalMs = Number.isFinite(evalMs) ? evalMs : Date.now();
+  const calc = calculateProdose({
+    sex: caseObj.sex,
+    heightCm: caseObj.heightCm,
+    tbwKg: caseObj.tbwKg,
+    doses: caseObj.doses || [],
+    evalTimeMs: safeEvalMs,
+  });
+  const durations = calculateCaseEventDurations(caseObj.events || [], safeEvalMs);
+  const baselineAct = getCaseBaselineActSec(caseObj);
+  const postProtAct =
+    caseObj.postProtamineActSec !== null &&
+    caseObj.postProtamineActSec !== undefined &&
+    Number.isFinite(Number(caseObj.postProtamineActSec)) &&
+    Number(caseObj.postProtamineActSec) > 0
+      ? Math.round(Number(caseObj.postProtamineActSec))
+      : null;
+  const actDelta = baselineAct !== null && postProtAct !== null ? postProtAct - baselineAct : null;
+  const actDeltaPct =
+    actDelta !== null && baselineAct > 0 ? (actDelta / baselineAct) * 100 : null;
+  const remark = caseObj.pumpRemark || formatPumpRemark(caseObj.pumpNumber, caseObj.caseStartTime);
+  const protStarted = Boolean(caseObj.protamineStartedAt);
+
+  const lines = [
+    `# PRODOSE CPB Case Summary — Pump #${caseObj.pumpNumber}`,
+    '',
+    `- **Case Remark:** ${remark}`,
+    `- **Status:** ${caseObj.status === 'completed' ? 'Completed' : 'Active'}`,
+    `- **Mode:** ${caseObj.timeMode === 'manual' ? 'Artificial Time' : 'Real-Time'}`,
+    `- **Started:** ${fmtSummaryDateTime(caseObj.caseStartTime)}`,
+    `- **Evaluation Time:** ${fmtSummaryDateTime(safeEvalMs)}`,
+    `- **Created By:** ${fmtSummaryAuthor(caseObj.createdByName, caseObj.createdByRole)}`,
+    `- **Generated At:** ${fmtSummaryDateTime(Date.now())}`,
+    '',
+    '## Patient Parameters',
+    '',
+    '| Parameter | Value |',
+    '| --- | --- |',
+    `| Sex | ${caseObj.sex === 'female' ? 'Female' : 'Male'} |`,
+    `| Height | ${fmtSummaryNum(caseObj.heightCm, 1)} cm (${fmtSummaryNum(Number(caseObj.heightCm) / 2.54, 1)} in) |`,
+    `| Total Body Weight | ${fmtSummaryNum(caseObj.tbwKg, 1)} kg |`,
+    `| Devine IBW | ${fmtSummaryNum(calc.ibwKg, 1)} kg |`,
+    `| Effective Weight (W_eff) | ${fmtSummaryNum(calc.effectiveWeightKg, 1)} kg${calc.usedTbwCap ? ' (TBW < IBW cap)' : ''} |`,
+    `| BSA (Du Bois) | ${Number.isFinite(calc.bsaM2) ? `${fmtSummaryNum(calc.bsaM2, 2)} m²` : '-'} |`,
+    '',
+    '## Current PRODOSE Reversal Readout',
+    '',
+    '| Metric | Value |',
+    '| --- | --- |',
+    `| Estimated Residual Heparin | ${Math.round(calc.residualHeparinIu).toLocaleString('en-US')} IU |`,
+    `| Protamine Required (1:1) | ${fmtSummaryNum(calc.protamineMg, 1)} mg |`,
+    `| Rounded Up (10 mg) | ${calc.protamineRounded10Mg} mg |`,
+    `| Total Heparin Given | ${Math.round(calc.totalHeparinIu).toLocaleString('en-US')} IU |`,
+    `| Initial Dose | ${Math.round(calc.initialHeparinIu).toLocaleString('en-US')} IU |`,
+    `| Current t1/2 | ${fmtSummaryNum(calc.currentHalfLifeMin, 1)} min |`,
+    `| Protamine : Initial Ratio | ${fmtSummaryNum(calc.protamineToInitialRatio, 2)} : 1 |`,
+    '',
+    '## Protamine Reversal & Pre/Post-Bypass ACT Comparison',
+    '',
+    '| Metric | Value |',
+    '| --- | --- |',
+    `| Protamine Started At | ${protStarted ? fmtSummaryDateTime(caseObj.protamineStartedAt) : 'Not started'} |`,
+    `| Started By | ${protStarted ? fmtSummaryAuthor(caseObj.protamineStartedByName, caseObj.protamineStartedByRole) : '-'} |`,
+    `| Final Heparin Snapshot | ${protStarted && caseObj.protamineSnapshotHeparinIu !== null && caseObj.protamineSnapshotHeparinIu !== undefined ? `${Math.round(Number(caseObj.protamineSnapshotHeparinIu)).toLocaleString('en-US')} IU` : '-'} |`,
+    `| Protamine Dose Snapshot (1:1) | ${protStarted && caseObj.protamineSnapshotMg !== null && caseObj.protamineSnapshotMg !== undefined ? `${fmtSummaryNum(caseObj.protamineSnapshotMg, 1)} mg (rounded ${caseObj.protamineSnapshotRounded10Mg ?? '-'} mg)` : '-'} |`,
+    `| Pre-Heparin Baseline ACT | ${baselineAct !== null ? `${baselineAct} s` : 'Not recorded'} |`,
+    `| Post-Protamine ACT | ${postProtAct !== null ? `${postProtAct} s` : 'Not recorded'} |`,
+    `| ACT Change (Post − Baseline) | ${actDelta !== null ? `${actDelta >= 0 ? '+' : ''}${actDelta} s (${actDeltaPct >= 0 ? '+' : ''}${actDeltaPct.toFixed(1)}%)` : '-'} |`,
+    '',
+    '## Heparin Administration & ACT Log',
+    '',
+  ];
+
+  const sortedDoses = sortDosesChronologically(caseObj.doses || []);
+  if (sortedDoses.length === 0) {
+    lines.push('_No heparin doses recorded._', '');
+  } else {
+    lines.push(
+      '| # | Time | Type | Dose (IU) | Pre-Dose ACT (s) | 3-Min Post-Dose ACT (s) | Note | Clinician |',
+      '| --- | --- | --- | --- | --- | --- | --- | --- |'
+    );
+    sortedDoses.forEach((item, idx) => {
+      const d = item.dose;
+      const preAct = Number.isFinite(Number(d.preActSec)) && Number(d.preActSec) > 0 ? `${Math.round(Number(d.preActSec))} s` : '-';
+      const postAct = Number.isFinite(Number(d.postActSec)) && Number(d.postActSec) > 0 ? `${Math.round(Number(d.postActSec))} s` : '-';
+      lines.push(
+        `| ${idx + 1} | ${escMdCell(fmtSummaryDateTime(d.administeredAt))} | ${escMdCell(getDoseTypeLabel(d.doseType))} | ${Math.round(Number(d.doseIu) || 0).toLocaleString('en-US')} | ${preAct} | ${postAct} | ${escMdCell(d.note || '-')} | ${escMdCell(fmtSummaryAuthor(d.recordedByName, d.recordedByRole))} |`
+      );
+    });
+    lines.push('');
+  }
+
+  lines.push(
+    '## CPB Operative Timings & Key Events',
+    '',
+    '| Interval | Duration |',
+    '| --- | --- |',
+    `| Heparin Loading Time | ${durations.heparinLoadingMs !== null ? fmtSummaryDateTime(durations.heparinLoadingMs) : '-'} |`,
+    `| Bypass Time | ${fmtSummaryDuration(durations.bypass)} |`,
+    `| Aortic Cross-Clamp Time | ${fmtSummaryDuration(durations.crossClamp)} |`,
+    `| Circulatory Arrest Time | ${fmtSummaryDuration(durations.circArrest)} |`,
+    `| ACP Time | ${fmtSummaryDuration(durations.acp)} |`,
+    ''
+  );
+
+  if (durations.sortedEvents.length === 0) {
+    lines.push('_No CPB key events recorded._', '');
+  } else {
+    lines.push('| # | Time | Event | Clinician |', '| --- | --- | --- | --- |');
+    durations.sortedEvents.forEach((ev, idx) => {
+      lines.push(
+        `| ${idx + 1} | ${escMdCell(fmtSummaryDateTime(ev.timestamp))} | ${escMdCell(EVENT_TYPE_LABELS[ev.eventType] || ev.eventType)} | ${escMdCell(fmtSummaryAuthor(ev.recordedByName, ev.recordedByRole))} |`
+      );
+    });
+    lines.push('');
+  }
+
+  lines.push('## Step-by-Step Strict Iterative PRODOSE Trace', '');
+  if (calc.steps.length === 0) {
+    lines.push('_No calculation intervals available._', '');
+  } else {
+    lines.push(
+      '| # | C0 (prev + dose) | dt (min) | t1/2 (min) | Fast Decay | Slow Decay | Ct (IU) |',
+      '| --- | --- | --- | --- | --- | --- | --- |'
+    );
+    calc.steps.forEach((s, idx) => {
+      lines.push(
+        `| ${idx + 1} | ${Math.round(s.cPrev)} + ${Math.round(s.dose.doseIu)} = ${Math.round(s.c0)} | ${s.dtMin.toFixed(2)} | ${s.tHalfMin.toFixed(2)} | ${s.fastDecay.toFixed(4)} | ${s.slowDecay.toFixed(4)} | ${Math.round(s.cEnd).toLocaleString('en-US')} |`
+      );
+    });
+    lines.push('');
+  }
+
+  if (calc.obesityCaution) {
+    lines.push('> Caution: Total body weight exceeds 120 kg; verify reversal clinically with ACT/TEG.', '');
+  }
+  lines.push('_Reference: Strict iterative PRODOSE 2-compartment model (Miles et al., PLoS Med 2021;18(6):e1003658). Confirm clinical reversal with ACT/TEG._');
+  return lines.join('\n');
+}
+
+function sanitizePdfText(value) {
+  return String(value ?? '')
+    .replace(/[·•]/g, '-')
+    .replace(/[–—−]/g, '-')
+    .replace(/²/g, '2')
+    .replace(/≥/g, '>=')
+    .replace(/≤/g, '<=')
+    .replace(/½/g, '1/2')
+    .replace(/Δ/g, 'd')
+    .replace(/×/g, 'x')
+    .replace(/≈/g, '~')
+    .replace(/[^\x20-\x7E]/g, ' ');
+}
+
+function pdfEscape(str) {
+  return sanitizePdfText(str)
+    .replace(/\\/g, '\\\\')
+    .replace(/\(/g, '\\(')
+    .replace(/\)/g, '\\)');
+}
+
+function wrapPdfLine(text, maxChars) {
+  const s = sanitizePdfText(text);
+  if (s.length <= maxChars) return [s];
+  const words = s.split(' ');
+  const out = [];
+  let line = '';
+  for (const w of words) {
+    if (!line) {
+      line = w;
+    } else if (line.length + 1 + w.length <= maxChars) {
+      line += ` ${w}`;
+    } else {
+      out.push(line);
+      line = w;
+    }
+  }
+  if (line) out.push(line);
+  return out;
+}
+
+export function buildCaseSummaryPdfBytes(caseObj, evalTimeMs = Date.now()) {
+  const evalMs = toMs(evalTimeMs);
+  const safeEvalMs = Number.isFinite(evalMs) ? evalMs : Date.now();
+  const calc = calculateProdose({
+    sex: caseObj.sex,
+    heightCm: caseObj.heightCm,
+    tbwKg: caseObj.tbwKg,
+    doses: caseObj.doses || [],
+    evalTimeMs: safeEvalMs,
+  });
+  const durations = calculateCaseEventDurations(caseObj.events || [], safeEvalMs);
+  const baselineAct = getCaseBaselineActSec(caseObj);
+  const postProtAct =
+    caseObj.postProtamineActSec !== null &&
+    caseObj.postProtamineActSec !== undefined &&
+    Number.isFinite(Number(caseObj.postProtamineActSec)) &&
+    Number(caseObj.postProtamineActSec) > 0
+      ? Math.round(Number(caseObj.postProtamineActSec))
+      : null;
+  const actDelta = baselineAct !== null && postProtAct !== null ? postProtAct - baselineAct : null;
+  const actDeltaPct =
+    actDelta !== null && baselineAct > 0 ? (actDelta / baselineAct) * 100 : null;
+  const protStarted = Boolean(caseObj.protamineStartedAt);
+
+  const PAGE_W = 595;
+  const PAGE_H = 842;
+  const MARGIN = 40;
+  const pages = [];
+  let ops = [];
+  let y = 0;
+
+  function startPage(isFirst) {
+    ops = [];
+    if (isFirst) {
+      ops.push('0.043 0.478 0.459 rg', `0 ${PAGE_H - 76} ${PAGE_W} 76 re f`);
+      ops.push(
+        `BT /F2 17 Tf 1 1 1 rg ${MARGIN} ${PAGE_H - 36} Td (${pdfEscape('PRODOSE CPB - CASE SUMMARY')}) Tj ET`
+      );
+      ops.push(
+        `BT /F1 10 Tf 0.90 0.96 0.96 rg ${MARGIN} ${PAGE_H - 56} Td (${pdfEscape(`Pump #${caseObj.pumpNumber}  |  Generated ${fmtSummaryDateTime(Date.now())}`)}) Tj ET`
+      );
+      y = PAGE_H - 96;
+    } else {
+      ops.push(
+        `BT /F2 10 Tf 0.32 0.40 0.47 rg ${MARGIN} ${PAGE_H - 38} Td (${pdfEscape(`PRODOSE CPB Case Summary - Pump #${caseObj.pumpNumber} (cont.)`)}) Tj ET`
+      );
+      ops.push('0.86 0.89 0.92 RG 0.6 w', `${MARGIN} ${PAGE_H - 46} m ${PAGE_W - MARGIN} ${PAGE_H - 46} l S`);
+      y = PAGE_H - 68;
+    }
+    pages.push(ops);
+  }
+
+  function ensureSpace(heightNeeded) {
+    if (y - heightNeeded < 62) {
+      startPage(false);
+    }
+  }
+
+  function drawSectionHeading(title) {
+    ensureSpace(28);
+    y -= 6;
+    ops.push('0.114 0.373 0.655 RG 1.2 w', `${MARGIN} ${y - 4} m ${PAGE_W - MARGIN} ${y - 4} l S`);
+    ops.push(
+      `BT /F2 11 Tf 0.059 0.137 0.200 rg ${MARGIN} ${y} Td (${pdfEscape(title)}) Tj ET`
+    );
+    y -= 18;
+  }
+
+  function drawTextLine(text, { font = 'F1', size = 9, color = '0.059 0.137 0.200', indent = 0, step = 13, maxChars = 98 } = {}) {
+    const wrapped = wrapPdfLine(text, maxChars);
+    for (const part of wrapped) {
+      ensureSpace(step + 2);
+      ops.push(
+        `BT /${font} ${size} Tf ${color} rg ${MARGIN + indent} ${y} Td (${pdfEscape(part)}) Tj ET`
+      );
+      y -= step;
+    }
+  }
+
+  startPage(true);
+
+  // KPI highlight box
+  const boxTop = y;
+  ops.push('0.918 0.949 0.984 rg', `${MARGIN} ${boxTop - 52} ${PAGE_W - MARGIN * 2} 52 re f`);
+  ops.push('0.741 0.835 0.941 RG 0.8 w', `${MARGIN} ${boxTop - 52} ${PAGE_W - MARGIN * 2} 52 re S`);
+  const kpiHep = `${Math.round(protStarted && caseObj.protamineSnapshotHeparinIu != null ? Number(caseObj.protamineSnapshotHeparinIu) : calc.residualHeparinIu).toLocaleString('en-US')} IU`;
+  const kpiProt = `${fmtSummaryNum(protStarted && caseObj.protamineSnapshotMg != null ? Number(caseObj.protamineSnapshotMg) : calc.protamineMg, 1)} mg`;
+  const kpiRound = `${protStarted && caseObj.protamineSnapshotRounded10Mg != null ? caseObj.protamineSnapshotRounded10Mg : calc.protamineRounded10Mg} mg`;
+  const kpiAct = `${baselineAct !== null ? `${baselineAct}s` : '-'} -> ${postProtAct !== null ? `${postProtAct}s` : '-'}`;
+  const cols = [MARGIN + 12, MARGIN + 150, MARGIN + 280, MARGIN + 395];
+  const labels = [
+    protStarted ? 'FINAL HEPARIN (SNAPSHOT)' : 'RESIDUAL HEPARIN',
+    'PROTAMINE (1:1)',
+    'ROUNDED UP 10 MG',
+    'ACT (BASE -> POST)',
+  ];
+  const vals = [kpiHep, kpiProt, kpiRound, kpiAct];
+  for (let i = 0; i < 4; i += 1) {
+    ops.push(`BT /F2 7 Tf 0.32 0.40 0.47 rg ${cols[i]} ${boxTop - 18} Td (${pdfEscape(labels[i])}) Tj ET`);
+    ops.push(`BT /F2 12 Tf 0.059 0.137 0.200 rg ${cols[i]} ${boxTop - 37} Td (${pdfEscape(vals[i])}) Tj ET`);
+  }
+  y = boxTop - 68;
+
+  drawSectionHeading('1. Case Overview & Patient Parameters');
+  drawTextLine(`Remark: ${caseObj.pumpRemark || formatPumpRemark(caseObj.pumpNumber, caseObj.caseStartTime)}`);
+  drawTextLine(`Status: ${caseObj.status === 'completed' ? 'Completed' : 'Active'}   |   Mode: ${caseObj.timeMode === 'manual' ? 'Artificial Time' : 'Real-Time'}   |   Started: ${fmtSummaryDateTime(caseObj.caseStartTime)}`);
+  drawTextLine(`Created By: ${fmtSummaryAuthor(caseObj.createdByName, caseObj.createdByRole)}   |   Eval Time: ${fmtSummaryDateTime(safeEvalMs)}`);
+  drawTextLine(`Sex: ${caseObj.sex === 'female' ? 'Female' : 'Male'}   |   Height: ${fmtSummaryNum(caseObj.heightCm, 1)} cm   |   TBW: ${fmtSummaryNum(caseObj.tbwKg, 1)} kg   |   BSA (Du Bois): ${Number.isFinite(calc.bsaM2) ? `${fmtSummaryNum(calc.bsaM2, 2)} m2` : '-'}`);
+  drawTextLine(`Devine IBW: ${fmtSummaryNum(calc.ibwKg, 1)} kg   |   Effective Weight (Weff): ${fmtSummaryNum(calc.effectiveWeightKg, 1)} kg${calc.usedTbwCap ? ' (TBW < IBW cap)' : ''}`);
+  drawTextLine(`Total Heparin: ${Math.round(calc.totalHeparinIu).toLocaleString('en-US')} IU   |   Initial Dose: ${Math.round(calc.initialHeparinIu).toLocaleString('en-US')} IU   |   Current t1/2: ${fmtSummaryNum(calc.currentHalfLifeMin, 1)} min`);
+
+  drawSectionHeading('2. Protamine Reversal & Pre/Post-Bypass ACT Comparison');
+  drawTextLine(`Protamine Started: ${protStarted ? `${fmtSummaryDateTime(caseObj.protamineStartedAt)} by ${fmtSummaryAuthor(caseObj.protamineStartedByName, caseObj.protamineStartedByRole)}` : 'Not started'}`);
+  if (protStarted) {
+    drawTextLine(`Snapshot Residual Heparin: ${Math.round(Number(caseObj.protamineSnapshotHeparinIu) || 0).toLocaleString('en-US')} IU   |   Protamine 1:1: ${fmtSummaryNum(caseObj.protamineSnapshotMg, 1)} mg (rounded ${caseObj.protamineSnapshotRounded10Mg ?? '-'} mg)`);
+  }
+  drawTextLine(`Pre-Heparin Baseline ACT: ${baselineAct !== null ? `${baselineAct} s` : 'Not recorded'}   |   Post-Protamine ACT: ${postProtAct !== null ? `${postProtAct} s` : 'Not recorded'}`);
+  drawTextLine(`ACT Change (Post - Baseline): ${actDelta !== null ? `${actDelta >= 0 ? '+' : ''}${actDelta} s (${actDeltaPct >= 0 ? '+' : ''}${actDeltaPct.toFixed(1)}%)` : '-'}`);
+
+  drawSectionHeading('3. Heparin Administration & ACT Log');
+  const sortedDoses = sortDosesChronologically(caseObj.doses || []);
+  if (sortedDoses.length === 0) {
+    drawTextLine('No heparin doses recorded.', { color: '0.32 0.40 0.47' });
+  } else {
+    drawTextLine('Time              Type                   Dose(IU)  PreACT  3mACT  Clinician', { font: 'F3', size: 8, color: '0.32 0.40 0.47', step: 11, maxChars: 110 });
+    sortedDoses.forEach((item) => {
+      const d = item.dose;
+      const tStr = fmtSummaryDateTime(d.administeredAt).padEnd(18, ' ');
+      const tyStr = getDoseTypeLabel(d.doseType).slice(0, 21).padEnd(23, ' ');
+      const iuStr = String(Math.round(Number(d.doseIu) || 0)).padStart(8, ' ') + '  ';
+      const preStr = (Number.isFinite(Number(d.preActSec)) && Number(d.preActSec) > 0 ? `${Math.round(Number(d.preActSec))}s` : '-').padEnd(8, ' ');
+      const postStr = (Number.isFinite(Number(d.postActSec)) && Number(d.postActSec) > 0 ? `${Math.round(Number(d.postActSec))}s` : '-').padEnd(7, ' ');
+      const auth = fmtSummaryAuthor(d.recordedByName, d.recordedByRole).slice(0, 22);
+      drawTextLine(`${tStr}${tyStr}${iuStr}${preStr}${postStr}${auth}`, { font: 'F3', size: 7.5, step: 11, maxChars: 120 });
+      if (d.note) {
+        drawTextLine(`  Note: ${d.note}`, { font: 'F1', size: 7.5, color: '0.32 0.40 0.47', step: 10, maxChars: 105 });
+      }
+    });
+  }
+
+  drawSectionHeading('4. CPB Operative Timings & Key Events');
+  drawTextLine(`Heparin Loading: ${durations.heparinLoadingMs !== null ? fmtSummaryDateTime(durations.heparinLoadingMs) : '-'}   |   Bypass: ${fmtSummaryDuration(durations.bypass)}   |   Cross-Clamp: ${fmtSummaryDuration(durations.crossClamp)}`);
+  drawTextLine(`Circ. Arrest: ${fmtSummaryDuration(durations.circArrest)}   |   ACP: ${fmtSummaryDuration(durations.acp)}`);
+  if (durations.sortedEvents.length === 0) {
+    drawTextLine('No CPB key events recorded.', { color: '0.32 0.40 0.47' });
+  } else {
+    durations.sortedEvents.forEach((ev, idx) => {
+      drawTextLine(
+        `${idx + 1}. ${fmtSummaryDateTime(ev.timestamp)}  -  ${EVENT_TYPE_LABELS[ev.eventType] || ev.eventType}  (${fmtSummaryAuthor(ev.recordedByName, ev.recordedByRole)})`,
+        { font: 'F3', size: 7.5, step: 11, maxChars: 110 }
+      );
+    });
+  }
+
+  drawSectionHeading('5. Step-by-Step PRODOSE Trace');
+  if (calc.steps.length === 0) {
+    drawTextLine('No calculation intervals available.', { color: '0.32 0.40 0.47' });
+  } else {
+    drawTextLine('#   C0 (IU)         dt(m)   t1/2(m)   Fast     Slow     Ct (IU)', { font: 'F3', size: 8, color: '0.32 0.40 0.47', step: 11, maxChars: 110 });
+    calc.steps.forEach((s, idx) => {
+      const line = `${String(idx + 1).padEnd(4, ' ')}${String(Math.round(s.c0)).padEnd(16, ' ')}${s.dtMin.toFixed(1).padEnd(8, ' ')}${s.tHalfMin.toFixed(1).padEnd(10, ' ')}${s.fastDecay.toFixed(4).padEnd(9, ' ')}${s.slowDecay.toFixed(4).padEnd(9, ' ')}${Math.round(s.cEnd)}`;
+      drawTextLine(line, { font: 'F3', size: 7.5, step: 11, maxChars: 110 });
+    });
+  }
+
+  if (calc.obesityCaution) {
+    y -= 4;
+    drawTextLine('Caution: Total body weight exceeds 120 kg; verify reversal with ACT/TEG.', { font: 'F2', size: 8.5, color: '0.486 0.208 0.016' });
+  }
+
+  // Footers
+  const totalPages = pages.length;
+  for (let p = 0; p < totalPages; p += 1) {
+    pages[p].push('0.86 0.89 0.92 RG 0.5 w', `${MARGIN} 42 m ${PAGE_W - MARGIN} 42 l S`);
+    pages[p].push(
+      `BT /F1 7.5 Tf 0.45 0.52 0.58 rg ${MARGIN} 28 Td (${pdfEscape('Strict iterative PRODOSE model (Miles et al., PLoS Med 2021). Confirm reversal clinically with ACT/TEG.')}) Tj ET`
+    );
+    pages[p].push(
+      `BT /F1 7.5 Tf 0.45 0.52 0.58 rg ${PAGE_W - MARGIN - 54} 28 Td (${pdfEscape(`Page ${p + 1} of ${totalPages}`)}) Tj ET`
+    );
+  }
+
+  // Assemble PDF 1.4 objects
+  const objects = [];
+  const addObj = (body) => {
+    objects.push(body);
+    return objects.length;
+  };
+  const catalogId = addObj('');
+  const pagesId = addObj('');
+  const f1Id = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+  const f2Id = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
+  const f3Id = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>');
+
+  const pageIds = [];
+  const encoder = new TextEncoder();
+  for (const pOps of pages) {
+    const stream = pOps.join('\n');
+    const streamLen = encoder.encode(stream).length;
+    const contentId = addObj(`<< /Length ${streamLen} >>\nstream\n${stream}\nendstream`);
+    const pageId = addObj(
+      `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 ${f1Id} 0 R /F2 ${f2Id} 0 R /F3 ${f3Id} 0 R >> >> /Contents ${contentId} 0 R >>`
+    );
+    pageIds.push(pageId);
+  }
+
+  objects[catalogId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
+  objects[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pageIds.length} >>`;
+
+  let pdf = '%PDF-1.4\n';
+  const offsets = [0];
+  for (let i = 0; i < objects.length; i += 1) {
+    offsets.push(encoder.encode(pdf).length);
+    pdf += `${i + 1} 0 obj\n${objects[i]}\nendobj\n`;
+  }
+  const xrefPos = encoder.encode(pdf).length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i <= objects.length; i += 1) {
+    pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+  }
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefPos}\n%%EOF\n`;
+  return encoder.encode(pdf);
 }

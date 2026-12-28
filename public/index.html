@@ -118,7 +118,7 @@
       <div class="page-intro intro-row">
         <div>
           <h1>Cardiopulmonary Bypass Cases</h1>
-          <p class="muted">Enter a Pump Number (0–1000) to start a case or open an active case remarked with its start time.</p>
+          <p class="muted">Enter a two-part Pump Number (fiscal prefix + 0–9999) to start a case or open an active case remarked with its start time.</p>
         </div>
         <div class="last-sync-meta muted small" id="lastSyncMeta"></div>
       </div>
@@ -135,23 +135,38 @@
 
           <form id="pumpCheckForm" class="stack-md">
             <div class="field">
-              <label for="pumpInput">Pump Number (0–1000)</label>
-              <div class="input-row">
-                <input
-                  id="pumpInput"
-                  name="pumpNumber"
-                  type="number"
-                  min="0"
-                  max="1000"
-                  step="1"
-                  inputmode="numeric"
-                  placeholder="0 – 1000"
-                  autocomplete="off"
-                  required
-                />
+              <label for="pumpInput">Pump Number (Year Prefix + 0–9999)</label>
+              <div class="pump-two-part-row">
+                <div class="pump-compound-input">
+                  <input
+                    id="pumpPrefixInput"
+                    class="pump-prefix-input mono"
+                    type="text"
+                    maxlength="4"
+                    inputmode="numeric"
+                    pattern="\d{4}"
+                    aria-label="Financial year prefix"
+                    title="Auto-filled Apr–Mar financial year prefix (e.g. 2627)"
+                    required
+                  />
+                  <span class="pump-dash mono" aria-hidden="true">-</span>
+                  <input
+                    id="pumpInput"
+                    class="pump-seq-input mono"
+                    name="pumpNumber"
+                    type="number"
+                    min="0"
+                    max="9999"
+                    step="1"
+                    inputmode="numeric"
+                    placeholder="0 – 9999"
+                    autocomplete="off"
+                    required
+                  />
+                </div>
                 <button id="pumpCheckBtn" class="btn btn-primary" type="submit">Continue</button>
               </div>
-              <p class="field-hint">Each case is automatically remarked with its start date &amp; time (e.g., <span class="mono">Pump #42 · 2026-12-28 08:15</span>).</p>
+              <p class="field-hint">Prefix auto-fills by Apr–Mar financial year (<span class="mono">2627</span> for Apr 2026–Mar 2027, <span class="mono">2728</span> for Apr 2027–Mar 2028). Example: <span class="mono">Pump #2627-42 · 2026-12-28 08:15</span>.</p>
             </div>
           </form>
 
@@ -185,7 +200,7 @@
 
       <div class="notice-bar">
         <strong>Clinical &amp; Privacy Reminder:</strong>
-        <span>Using Pump Number (0–1000) avoids storing patient identifiers in your Google Spreadsheet. The PRODOSE model was validated in adults &le; 120 kg undergoing CPB &ge; 28&nbsp;&deg;C without pre-existing dialysis or coagulopathy; always verify reversal with ACT/TEG.</span>
+        <span>Using two-part Pump Number (e.g., 2627-42) avoids storing patient identifiers in your Google Spreadsheet. The PRODOSE model was validated in adults &le; 120 kg undergoing CPB &ge; 28&nbsp;&deg;C without pre-existing dialysis or coagulopathy; always verify reversal with ACT/TEG.</span>
       </div>
     </section>
 
@@ -222,6 +237,7 @@
             <span>Alerts</span>
             <span id="caseAlertCountBadge" class="alert-count-badge hidden">0</span>
           </button>
+          <button id="caseSummaryBtn" class="btn btn-secondary btn-sm" type="button" aria-label="Case summary and export">Summary</button>
           <button id="toggleStatusBtn" class="btn btn-secondary btn-sm" type="button">End Case</button>
           <button id="deleteCaseBtn" class="btn btn-danger-outline btn-sm" type="button" title="Delete case">Delete</button>
         </div>
@@ -358,11 +374,12 @@
           </div>
         </div>
 
-        <form id="doseForm" class="dose-form">
+        <form id="doseForm" class="dose-form dose-form-extended">
           <div class="field">
             <label for="doseTypeInput">Type</label>
             <select id="doseTypeInput">
               <option value="initial">Initial Loading</option>
+              <option value="supplemental">Pre-CPB Supplemental</option>
               <option value="prime">Pump Prime</option>
               <option value="bolus" selected>CPB Bolus</option>
             </select>
@@ -378,9 +395,17 @@
               <button id="doseTimeNowBtn" class="btn btn-secondary btn-sm" type="button" title="Set time to now">Now</button>
             </div>
           </div>
+          <div class="field" id="dosePreActField">
+            <label for="dosePreActInput" id="dosePreActLabel">Pre-Bolus ACT (s)</label>
+            <input id="dosePreActInput" type="number" min="1" max="3000" step="1" inputmode="numeric" placeholder="e.g. 385" />
+          </div>
+          <div class="field hidden" id="dosePostActField">
+            <label for="dosePostActInput" id="dosePostActLabel">3-Min Post-Dose ACT (s)</label>
+            <input id="dosePostActInput" type="number" min="1" max="3000" step="1" inputmode="numeric" placeholder="Enter after 3 min" />
+          </div>
           <div class="field">
             <label for="doseNoteInput">Note (optional)</label>
-            <input id="doseNoteInput" type="text" maxlength="200" placeholder="e.g. ACT 380s" />
+            <input id="doseNoteInput" type="text" maxlength="200" placeholder="Optional note" />
           </div>
           <div class="field field-submit">
             <button id="doseSubmitBtn" class="btn btn-primary" type="submit">Add Dose</button>
@@ -388,7 +413,74 @@
           </div>
         </form>
 
+        <div id="actTimerBanner" class="act-timer-banner hidden" role="status" aria-live="polite"></div>
+
         <div id="doseTableWrap" class="table-wrap"></div>
+      </div>
+
+      <!-- Protamine Reversal & Pre/Post-Bypass ACT Comparison -->
+      <div class="card card-accent-cobalt" id="protamineSectionCard">
+        <div class="card-header wrap-gap">
+          <h2>Protamine Reversal &amp; ACT Comparison</h2>
+          <span id="protamineStatusBadge" class="chip">Not started</span>
+        </div>
+
+        <div class="protamine-start-bar">
+          <div class="protamine-start-actions">
+            <button id="startProtamineBtn" class="btn btn-cobalt" type="button">Start Protamine</button>
+            <button id="resetProtamineBtn" class="btn btn-ghost btn-sm hidden" type="button">Reset</button>
+          </div>
+          <span id="protamineReadyHint" class="small muted mono">Ready to snapshot final heparin &amp; 1:1 protamine dose</span>
+        </div>
+
+        <div id="protamineSnapshotPanel" class="protamine-snapshot-grid hidden">
+          <div class="protamine-snapshot-item">
+            <span class="mini-label">Started At</span>
+            <strong id="protSnapshotTime" class="mono">--</strong>
+            <span id="protSnapshotBy" class="field-hint"></span>
+          </div>
+          <div class="protamine-snapshot-item">
+            <span class="mini-label">Final Residual Heparin</span>
+            <strong id="protSnapshotHeparin" class="mono text-teal">-- IU</strong>
+          </div>
+          <div class="protamine-snapshot-item">
+            <span class="mini-label">Protamine Dose (1:1)</span>
+            <strong id="protSnapshotDose" class="mono text-cobalt">-- mg</strong>
+            <span id="protSnapshotRounded" class="field-hint mono"></span>
+          </div>
+        </div>
+
+        <form id="protamineActForm" class="protamine-act-form">
+          <div class="field">
+            <label for="baselineActInput">Pre-Heparin Baseline ACT (s)</label>
+            <input id="baselineActInput" type="number" min="1" max="3000" step="1" inputmode="numeric" placeholder="e.g. 125" />
+          </div>
+          <div class="field">
+            <label for="postProtamineActInput">Post-Protamine ACT (s)</label>
+            <input id="postProtamineActInput" type="number" min="1" max="3000" step="1" inputmode="numeric" placeholder="e.g. 130" />
+          </div>
+          <div class="field field-submit">
+            <button id="savePostProtamineActBtn" class="btn btn-cobalt" type="submit">Save ACT Values</button>
+          </div>
+        </form>
+
+        <div class="act-compare-grid">
+          <div class="act-compare-card">
+            <span class="mini-label">Pre-Heparin Baseline ACT</span>
+            <strong id="compareBaselineAct" class="mono act-compare-val">--</strong>
+            <span class="field-hint">Before initial loading dose</span>
+          </div>
+          <div class="act-compare-card">
+            <span class="mini-label">Post-Protamine ACT</span>
+            <strong id="comparePostProtAct" class="mono act-compare-val">--</strong>
+            <span id="comparePostProtActTime" class="field-hint mono">Not recorded</span>
+          </div>
+          <div class="act-compare-card" id="compareDeltaCard">
+            <span class="mini-label">Post &minus; Baseline Difference</span>
+            <strong id="compareActDelta" class="mono act-compare-val">--</strong>
+            <span id="compareActStatus" class="field-hint">Enter both ACT values to compare</span>
+          </div>
+        </div>
       </div>
 
       <!-- CPB Key Events & Operative Timings -->
@@ -516,13 +608,19 @@
 
       <form id="syncForm" class="stack-md">
         <div class="field">
-          <label for="syncUrlInput">Apps Script Web App URL</label>
-          <input id="syncUrlInput" type="text" placeholder="https://script.google.com/macros/s/.../exec" />
+          <label for="syncUrlSelect">Apps Script Web App URL</label>
+          <select id="syncUrlSelect"></select>
+          <span id="syncSelectedUrlPreview" class="field-hint mono url-preview"></span>
         </div>
         <div class="form-grid-2">
           <div class="field">
-            <label for="syncPasscodeInput">Optional Team Passcode</label>
-            <input id="syncPasscodeInput" type="password" placeholder="Leave blank if unset" autocomplete="off" />
+            <label for="syncPasscodeSelect">Optional Team Passcode</label>
+            <select id="syncPasscodeSelect">
+              <option value="__default__">Default Team Passcode</option>
+              <option value="__custom__">Enter New Passcode…</option>
+              <option value="__none__">No Passcode</option>
+            </select>
+            <input id="syncPasscodeInput" class="hidden" type="password" placeholder="Enter new team passcode" autocomplete="off" />
             <span id="passcodeHint" class="field-hint"></span>
           </div>
           <div class="field">
@@ -578,6 +676,86 @@
         <button id="ackAllAlertsBtn" class="btn btn-primary btn-sm" type="button">Acknowledge All</button>
       </div>
       <div id="alertsListWrap" class="alerts-list"></div>
+    </div>
+  </div>
+
+  <!-- Add New Sync URL Modal -->
+  <div id="addUrlModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="addUrlModalTitle">
+    <div class="modal-card">
+      <div class="card-header">
+        <h2 id="addUrlModalTitle">Add New Apps Script URL</h2>
+        <button id="addUrlCloseBtn" class="btn btn-ghost btn-sm" type="button" aria-label="Close">&times;</button>
+      </div>
+      <form id="addUrlForm" class="stack-md">
+        <div class="field">
+          <label for="newSyncUrlInput">Google Apps Script Web App URL</label>
+          <input id="newSyncUrlInput" type="text" placeholder="https://script.google.com/macros/s/.../exec" required />
+          <span class="field-hint">Must start with <code class="mono">https://script.google.com/</code></span>
+        </div>
+        <div id="addUrlError" class="warning-banner hidden" role="alert"></div>
+        <div class="modal-actions">
+          <button id="addUrlCancelBtn" class="btn btn-secondary btn-sm" type="button">Cancel</button>
+          <button id="addUrlSaveBtn" class="btn btn-primary btn-sm" type="submit">Add URL</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3-Minute Post-Heparin ACT Popup Modal -->
+  <div id="actPromptModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="actPromptModalTitle">
+    <div class="modal-card modal-wide">
+      <div class="card-header">
+        <h2 id="actPromptModalTitle">3-Minute Post-Heparin ACT Check</h2>
+        <button id="actPromptCloseBtn" class="btn btn-ghost btn-sm" type="button" aria-label="Close">&times;</button>
+      </div>
+      <p id="actPromptSummary" class="small muted"></p>
+      <form id="actPromptForm" class="stack-md">
+        <div class="field">
+          <label for="actPromptValueInput">3-Min Post-Dose ACT (seconds) <span class="req">*</span></label>
+          <input id="actPromptValueInput" type="number" min="1" max="3000" step="1" inputmode="numeric" placeholder="e.g. 465" required />
+        </div>
+        <div id="actPromptOkBox" class="act-ok-box hidden">
+          ACT &ge; 400 s — adequate anticoagulation for bypass.
+        </div>
+        <div id="actLowSupplementalBox" class="act-low-box hidden">
+          <p class="small" style="margin:0 0 10px"><strong>ACT &lt; 400 s!</strong> Consider administering a supplemental pre-CPB heparin dose. A new 3-minute ACT countdown will start after logging it.</p>
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="actSuppDoseIuInput">Supplemental Heparin Dose (IU)</label>
+              <input id="actSuppDoseIuInput" type="number" min="1" max="200000" step="1" inputmode="numeric" value="5000" />
+            </div>
+            <div class="field">
+              <label for="actSuppTimeInput">Supplemental Dose Time</label>
+              <input id="actSuppTimeInput" type="datetime-local" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-actions modal-actions-split">
+          <button id="actPromptLaterBtn" class="btn btn-ghost btn-sm" type="button">Remind Later</button>
+          <div class="modal-actions-right">
+            <button id="actPromptSaveOnlyBtn" class="btn btn-secondary btn-sm" type="submit">Save ACT</button>
+            <button id="actPromptSaveAndSuppBtn" class="btn btn-primary btn-sm hidden" type="button">Save ACT &amp; Give Supplemental</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Case Summary & Export Modal -->
+  <div id="summaryModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="summaryModalTitle">
+    <div class="modal-card modal-summary">
+      <div class="card-header">
+        <h2 id="summaryModalTitle">Case Summary</h2>
+        <button id="summaryCloseBtn" class="btn btn-ghost btn-sm" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="summary-export-bar">
+        <span id="summaryModalSub" class="small muted">Export the complete case record</span>
+        <div class="summary-export-actions">
+          <button id="exportSummaryMdBtn" class="btn btn-secondary btn-sm" type="button">Export Markdown (.md)</button>
+          <button id="exportSummaryPdfBtn" class="btn btn-cobalt btn-sm" type="button">Export PDF (.pdf)</button>
+        </div>
+      </div>
+      <div id="summaryPreviewWrap" class="summary-preview"></div>
     </div>
   </div>
 

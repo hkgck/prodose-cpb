@@ -5,11 +5,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  VALID_DOSE_TYPES,
   VALID_EVENT_TYPES,
   VALID_ROLES,
   calculateCaseEventDurations,
   calculateProdose,
   formatPumpRemark,
+  getCaseBaselineActSec,
+  getFiscalYearPrefix,
   validatePumpNumber,
 } from './src/prodose.js';
 
@@ -24,7 +27,7 @@ const MAX_BODY_BYTES = 512 * 1024;
 const VALID_SEX = new Set(['male', 'female']);
 const VALID_TIME_MODES = new Set(['realtime', 'manual']);
 const VALID_STATUSES = new Set(['active', 'completed']);
-const VALID_DOSE_TYPES = new Set(['initial', 'prime', 'bolus']);
+const VALID_DOSE_TYPE_SET = new Set(VALID_DOSE_TYPES);
 const VALID_ROLE_SET = new Set(VALID_ROLES);
 const VALID_EVENT_TYPE_SET = new Set(VALID_EVENT_TYPES);
 
@@ -50,6 +53,23 @@ function safeIso(value, fallback = null) {
 function clampString(value, maxLen) {
   if (typeof value !== 'string') return '';
   return value.trim().slice(0, maxLen);
+}
+
+function toNullableNum(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+function normalizeActSec(value) {
+  if (value === null || value === undefined || String(value).trim() === '') {
+    return { ok: true, value: null };
+  }
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 1 || n > 3000) {
+    return { ok: false, error: 'ACT value must be between 1 and 3000 seconds.' };
+  }
+  return { ok: true, value: Math.round(n) };
 }
 
 function normalizeRole(value) {
@@ -131,6 +151,15 @@ function buildSheetCaseSummary(caseObj) {
     crossClampMin: durations.crossClamp.hasEvents ? roundNum(durations.crossClamp.totalMin, 1) : '',
     circArrestMin: durations.circArrest.hasEvents ? roundNum(durations.circArrest.totalMin, 1) : '',
     acpMin: durations.acp.hasEvents ? roundNum(durations.acp.totalMin, 1) : '',
+    baselineActSec: getCaseBaselineActSec(caseObj),
+    protamineStartedAt: caseObj.protamineStartedAt || null,
+    protamineSnapshotHeparinIu: toNullableNum(caseObj.protamineSnapshotHeparinIu),
+    protamineSnapshotMg: toNullableNum(caseObj.protamineSnapshotMg),
+    protamineSnapshotRounded10Mg: toNullableNum(caseObj.protamineSnapshotRounded10Mg),
+    protamineStartedByName: clampString(String(caseObj.protamineStartedByName || ''), 80),
+    protamineStartedByRole: normalizeRole(caseObj.protamineStartedByRole) || '',
+    postProtamineActSec: toNullableNum(caseObj.postProtamineActSec),
+    postProtamineActAt: caseObj.postProtamineActAt || null,
   };
 }
 
@@ -180,19 +209,25 @@ function validateSyncUrl(rawUrl, allowLocalSyncUrl = false) {
 }
 
 function normalizeIncomingCase(raw) {
-  const pCheck = validatePumpNumber(raw.pumpNumber);
-  const pumpNumber = pCheck.ok ? pCheck.pumpNumber : 0;
   const caseStartTime = safeIso(raw.caseStartTime, new Date().toISOString());
+  const pCheck = validatePumpNumber(
+    raw.pumpNumber,
+    raw.pumpPrefix || getFiscalYearPrefix(caseStartTime)
+  );
+  const pumpNumber = pCheck.ok ? pCheck.pumpNumber : getFiscalYearPrefix(caseStartTime) + '-0';
   const doses = Array.isArray(raw.doses)
     ? sortDoses(
         raw.doses.map((d) => ({
           id: String(d.id || crypto.randomUUID()),
-          doseType: VALID_DOSE_TYPES.has(String(d.doseType || '').toLowerCase())
+          doseType: VALID_DOSE_TYPE_SET.has(String(d.doseType || '').toLowerCase())
             ? String(d.doseType).toLowerCase()
             : 'bolus',
           doseIu: Number(d.doseIu) || 0,
           administeredAt: safeIso(d.administeredAt, caseStartTime),
           note: clampString(String(d.note || ''), 200),
+          preActSec: toNullableNum(d.preActSec),
+          postActSec: toNullableNum(d.postActSec),
+          postActAt: d.postActAt ? safeIso(d.postActAt, null) : null,
           recordedByName: clampString(String(d.recordedByName || ''), 80),
           recordedByRole: normalizeRole(d.recordedByRole) || 'Perfusionist',
           createdAt: safeIso(d.createdAt, caseStartTime),
@@ -226,6 +261,15 @@ function normalizeIncomingCase(raw) {
       ? Number(raw.residualHeparinIu)
       : undefined,
     protamineMg: Number.isFinite(Number(raw.protamineMg)) ? Number(raw.protamineMg) : undefined,
+    baselineActSec: toNullableNum(raw.baselineActSec),
+    protamineStartedAt: raw.protamineStartedAt ? safeIso(raw.protamineStartedAt, null) : null,
+    protamineSnapshotHeparinIu: toNullableNum(raw.protamineSnapshotHeparinIu),
+    protamineSnapshotMg: toNullableNum(raw.protamineSnapshotMg),
+    protamineSnapshotRounded10Mg: toNullableNum(raw.protamineSnapshotRounded10Mg),
+    protamineStartedByName: clampString(String(raw.protamineStartedByName || ''), 80),
+    protamineStartedByRole: normalizeRole(raw.protamineStartedByRole) || '',
+    postProtamineActSec: toNullableNum(raw.postProtamineActSec),
+    postProtamineActAt: raw.postProtamineActAt ? safeIso(raw.postProtamineActAt, null) : null,
     createdByName: clampString(String(raw.createdByName || ''), 80) || 'Team Member',
     createdByRole: normalizeRole(raw.createdByRole) || 'Perfusionist',
     doses,
@@ -248,8 +292,8 @@ function normalizeDoseInput(input, existing = null) {
       : existing
         ? existing.doseType
         : 'bolus';
-  if (!VALID_DOSE_TYPES.has(doseType)) {
-    return { error: 'Dose type must be initial, prime, or bolus.' };
+  if (!VALID_DOSE_TYPE_SET.has(doseType)) {
+    return { error: 'Dose type must be initial, supplemental, prime, or bolus.' };
   }
 
   const administeredAt =
@@ -285,7 +329,40 @@ function normalizeDoseInput(input, existing = null) {
     return { error: 'Role must be Anaesthetist or Perfusionist.' };
   }
 
-  return { doseIu, doseType, administeredAt, note, recordedByName, recordedByRole };
+  const preActCheck =
+    input.preActSec !== undefined
+      ? normalizeActSec(input.preActSec)
+      : { ok: true, value: existing ? toNullableNum(existing.preActSec) : null };
+  if (!preActCheck.ok) return { error: preActCheck.error };
+
+  const postActCheck =
+    input.postActSec !== undefined
+      ? normalizeActSec(input.postActSec)
+      : { ok: true, value: existing ? toNullableNum(existing.postActSec) : null };
+  if (!postActCheck.ok) return { error: postActCheck.error };
+
+  const postActAt =
+    input.postActAt !== undefined
+      ? input.postActAt
+        ? safeIso(input.postActAt, null)
+        : null
+      : existing
+        ? existing.postActAt || null
+        : postActCheck.value !== null
+          ? new Date().toISOString()
+          : null;
+
+  return {
+    doseIu,
+    doseType,
+    administeredAt,
+    note,
+    preActSec: preActCheck.value,
+    postActSec: postActCheck.value,
+    postActAt,
+    recordedByName,
+    recordedByRole,
+  };
 }
 
 function sendJson(res, statusCode, payload) {
@@ -717,7 +794,7 @@ export function createApp(
           return;
         }
 
-        const pumpCheck = validatePumpNumber(body.pumpNumber);
+        const pumpCheck = validatePumpNumber(body.pumpNumber, body.pumpPrefix);
         if (!pumpCheck.ok) {
           sendJson(res, 400, { error: pumpCheck.error });
           return;
@@ -801,6 +878,16 @@ export function createApp(
         }
 
         const events = normalizeEvents(body.events, caseStartTime);
+        const baselineCheck = normalizeActSec(body.baselineActSec);
+        if (!baselineCheck.ok) {
+          sendJson(res, 400, { error: baselineCheck.error });
+          return;
+        }
+        const postProtCheck = normalizeActSec(body.postProtamineActSec);
+        if (!postProtCheck.ok) {
+          sendJson(res, 400, { error: postProtCheck.error });
+          return;
+        }
 
         const newCase = buildSheetCaseSummary({
           id: crypto.randomUUID(),
@@ -813,6 +900,15 @@ export function createApp(
           sex,
           heightCm,
           tbwKg,
+          baselineActSec: baselineCheck.value,
+          protamineStartedAt: body.protamineStartedAt ? safeIso(body.protamineStartedAt, null) : null,
+          protamineSnapshotHeparinIu: toNullableNum(body.protamineSnapshotHeparinIu),
+          protamineSnapshotMg: toNullableNum(body.protamineSnapshotMg),
+          protamineSnapshotRounded10Mg: toNullableNum(body.protamineSnapshotRounded10Mg),
+          protamineStartedByName: clampString(String(body.protamineStartedByName || ''), 80),
+          protamineStartedByRole: normalizeRole(body.protamineStartedByRole) || '',
+          postProtamineActSec: postProtCheck.value,
+          postProtamineActAt: body.postProtamineActAt ? safeIso(body.postProtamineActAt, null) : null,
           createdByName,
           createdByRole,
           doses: sortDoses(doses),
@@ -880,7 +976,7 @@ export function createApp(
 
         const updated = { ...found };
         if (body.pumpNumber !== undefined) {
-          const pCheck = validatePumpNumber(body.pumpNumber);
+          const pCheck = validatePumpNumber(body.pumpNumber, body.pumpPrefix);
           if (!pCheck.ok) {
             sendJson(res, 400, { error: pCheck.error });
             return;
@@ -952,6 +1048,64 @@ export function createApp(
         }
         if (body.events !== undefined) {
           updated.events = normalizeEvents(body.events, updated.caseStartTime);
+        }
+        if (body.baselineActSec !== undefined) {
+          const actCheck = normalizeActSec(body.baselineActSec);
+          if (!actCheck.ok) {
+            sendJson(res, 400, { error: actCheck.error });
+            return;
+          }
+          updated.baselineActSec = actCheck.value;
+        }
+        if (body.protamineStartedAt !== undefined) {
+          if (body.protamineStartedAt === null || body.protamineStartedAt === '') {
+            updated.protamineStartedAt = null;
+            updated.protamineSnapshotHeparinIu = null;
+            updated.protamineSnapshotMg = null;
+            updated.protamineSnapshotRounded10Mg = null;
+            updated.protamineStartedByName = '';
+            updated.protamineStartedByRole = '';
+          } else {
+            const parsed = safeIso(body.protamineStartedAt);
+            if (!parsed) {
+              sendJson(res, 400, { error: 'Invalid protamine start date/time.' });
+              return;
+            }
+            updated.protamineStartedAt = parsed;
+          }
+        }
+        if (body.protamineSnapshotHeparinIu !== undefined) {
+          updated.protamineSnapshotHeparinIu = toNullableNum(body.protamineSnapshotHeparinIu);
+        }
+        if (body.protamineSnapshotMg !== undefined) {
+          updated.protamineSnapshotMg = toNullableNum(body.protamineSnapshotMg);
+        }
+        if (body.protamineSnapshotRounded10Mg !== undefined) {
+          updated.protamineSnapshotRounded10Mg = toNullableNum(body.protamineSnapshotRounded10Mg);
+        }
+        if (body.protamineStartedByName !== undefined) {
+          updated.protamineStartedByName = clampString(String(body.protamineStartedByName || ''), 80);
+        }
+        if (body.protamineStartedByRole !== undefined) {
+          updated.protamineStartedByRole = normalizeRole(body.protamineStartedByRole) || '';
+        }
+        if (body.postProtamineActSec !== undefined) {
+          const postCheck = normalizeActSec(body.postProtamineActSec);
+          if (!postCheck.ok) {
+            sendJson(res, 400, { error: postCheck.error });
+            return;
+          }
+          updated.postProtamineActSec = postCheck.value;
+          if (postCheck.value === null) {
+            updated.postProtamineActAt = null;
+          } else if (body.postProtamineActAt === undefined) {
+            updated.postProtamineActAt = new Date().toISOString();
+          }
+        }
+        if (body.postProtamineActAt !== undefined) {
+          updated.postProtamineActAt = body.postProtamineActAt
+            ? safeIso(body.postProtamineActAt, null)
+            : null;
         }
 
         updated.updatedAt = new Date().toISOString();
@@ -1041,8 +1195,13 @@ export function createApp(
           createdAt: nowIso,
           updatedAt: nowIso,
         };
+        const nextBaseline =
+          dose.doseType === 'initial' && dose.preActSec !== null && !toNullableNum(found.baselineActSec)
+            ? dose.preActSec
+            : found.baselineActSec;
         const updatedCase = buildSheetCaseSummary({
           ...found,
+          baselineActSec: nextBaseline,
           doses: sortDoses([...(found.doses || []), dose]),
           updatedAt: nowIso,
         });
@@ -1126,8 +1285,13 @@ export function createApp(
         };
         const nextDoses = [...found.doses];
         nextDoses[doseIdx] = updatedDose;
+        const nextBaseline =
+          updatedDose.doseType === 'initial' && updatedDose.preActSec !== null && !toNullableNum(found.baselineActSec)
+            ? updatedDose.preActSec
+            : found.baselineActSec;
         const updatedCase = buildSheetCaseSummary({
           ...found,
+          baselineActSec: nextBaseline,
           doses: sortDoses(nextDoses),
           updatedAt: nowIso,
         });
