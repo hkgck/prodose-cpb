@@ -214,6 +214,14 @@
             <button id="modeRealtimeBtn" class="seg-btn" type="button">Real-Time</button>
             <button id="modeManualBtn" class="seg-btn" type="button">Artificial Time</button>
           </div>
+          <button id="caseAlertBtn" class="btn btn-secondary btn-sm alert-trigger-btn" type="button" aria-label="Case alerts">
+            <svg class="alert-bell-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <span>Alerts</span>
+            <span id="caseAlertCountBadge" class="alert-count-badge hidden">0</span>
+          </button>
           <button id="toggleStatusBtn" class="btn btn-secondary btn-sm" type="button">End Case</button>
           <button id="deleteCaseBtn" class="btn btn-danger-outline btn-sm" type="button" title="Delete case">Delete</button>
         </div>
@@ -384,7 +392,7 @@
       </div>
 
       <!-- CPB Key Events & Operative Timings -->
-      <div class="card" id="eventsSectionCard">
+      <div class="card card-accent-orange" id="eventsSectionCard">
         <div class="card-header wrap-gap">
           <h2>CPB Key Events &amp; Timings</h2>
           <span id="eventsActiveSummary" class="chip">0 events</span>
@@ -555,6 +563,21 @@
         <button id="deleteCancelBtn" class="btn btn-secondary btn-sm" type="button">Cancel</button>
         <button id="deleteConfirmBtn" class="btn btn-danger-outline btn-sm" type="button">Delete Case</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Case Alerts Modal -->
+  <div id="alertsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="alertsModalTitle">
+    <div class="modal-card modal-wide">
+      <div class="card-header">
+        <h2 id="alertsModalTitle">Case Alerts</h2>
+        <button id="alertsCloseBtn" class="btn btn-ghost btn-sm" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="alerts-modal-toolbar">
+        <span id="alertsModalSub" class="small muted">No events recorded yet</span>
+        <button id="ackAllAlertsBtn" class="btn btn-primary btn-sm" type="button">Acknowledge All</button>
+      </div>
+      <div id="alertsListWrap" class="alerts-list"></div>
     </div>
   </div>
 

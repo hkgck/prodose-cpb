@@ -28,6 +28,12 @@
   --amber: #b45309;
   --amber-soft: #fef3e2;
   --amber-border: #f3c88b;
+  --orange: #c2410c;
+  --orange-dark: #9a3412;
+  --orange-soft: #fff7ed;
+  --orange-hover: #ffedd5;
+  --orange-border: #fdba74;
+  --orange-muted: #7c2d12;
   --red: #b91c1c;
   --red-soft: #fdecec;
   --red-border: #f1c4c4;
@@ -1210,6 +1216,21 @@ select:focus {
 }
 
 /* CPB Key Events & Timings */
+.card-accent-orange {
+  border-color: var(--orange-border);
+  box-shadow: inset 0 4px 0 0 var(--orange), var(--shadow-sm);
+}
+
+.card-accent-orange > .card-header h2 {
+  color: var(--orange-dark);
+}
+
+.card-accent-orange #eventsActiveSummary {
+  background: var(--orange-soft);
+  border-color: var(--orange-border);
+  color: var(--orange-muted);
+}
+
 .event-timers-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1229,8 +1250,8 @@ select:focus {
 }
 
 .event-timer-card.event-timer-live {
-  background: var(--teal-soft);
-  border-color: var(--teal);
+  background: var(--orange-soft);
+  border-color: var(--orange);
 }
 
 .event-timer-head {
@@ -1259,7 +1280,7 @@ select:focus {
   gap: 4px;
   padding: 1px 6px;
   border-radius: 999px;
-  background: var(--teal);
+  background: var(--orange);
   color: #ffffff;
   font-size: 11px;
   font-weight: 700;
@@ -1312,27 +1333,43 @@ select:focus {
   white-space: normal;
   text-align: center;
   line-height: 1.2;
+  background: var(--orange-soft);
+  border-color: var(--orange-border);
+  color: var(--orange-muted);
+}
+
+.event-btn:hover:not(:disabled) {
+  background: var(--orange-hover);
+  border-color: var(--orange);
+  color: var(--orange-dark);
+}
+
+.event-btn #evHeparinLoadingTime {
+  color: var(--orange-muted);
 }
 
 .event-btn-active {
-  background: var(--teal);
+  background: var(--orange);
   color: #ffffff;
-  border-color: var(--teal-dark);
+  border-color: var(--orange-dark);
 }
 
 .event-btn-active:hover:not(:disabled) {
-  background: var(--teal-dark);
+  background: var(--orange-dark);
+  color: #ffffff;
+  border-color: var(--orange-dark);
 }
 
 .event-btn-suggested {
-  background: var(--cobalt-soft);
-  color: var(--cobalt);
-  border-color: var(--cobalt);
+  background: var(--surface);
+  color: var(--orange);
+  border: 2px solid var(--orange);
 }
 
 .event-btn-suggested:hover:not(:disabled) {
-  background: var(--surface);
-  border-color: var(--cobalt);
+  background: var(--orange-soft);
+  color: var(--orange-dark);
+  border-color: var(--orange-dark);
 }
 
 .events-log-wrap {
@@ -1385,18 +1422,20 @@ select:focus {
 }
 
 .ev-tag-heparin {
-  background: var(--amber-soft);
-  color: var(--amber);
+  background: var(--orange-hover);
+  color: var(--orange-dark);
+  border: 1px solid var(--orange-border);
 }
 
 .ev-tag-on {
-  background: var(--teal-soft);
-  color: var(--teal-dark);
+  background: var(--orange);
+  color: #ffffff;
 }
 
 .ev-tag-off {
-  background: var(--cobalt-soft);
-  color: var(--cobalt);
+  background: var(--orange-soft);
+  color: var(--orange-muted);
+  border: 1px solid var(--orange-border);
 }
 
 /* Mobile Sticky Readout Bar */
@@ -1582,6 +1621,142 @@ tbody tr.future-row {
 .modal-actions-right {
   display: flex;
   gap: 8px;
+}
+
+/* Case Event Alerts Button & Modal */
+.alert-trigger-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.alert-trigger-btn.has-unread-alerts {
+  background: var(--amber-soft);
+  border-color: var(--orange);
+  color: var(--orange-dark);
+  font-weight: 700;
+}
+
+.alert-trigger-btn.has-unread-alerts:hover:not(:disabled) {
+  background: var(--orange-hover);
+  border-color: var(--orange-dark);
+}
+
+.alert-bell-icon {
+  flex-shrink: 0;
+}
+
+.alert-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.alerts-modal-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 8px 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.alerts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 56vh;
+  overflow-y: auto;
+}
+
+.alert-item {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  opacity: 0.82;
+}
+
+.alert-item.alert-item-new {
+  opacity: 1;
+  background: var(--orange-soft);
+  border-color: var(--orange-border);
+  box-shadow: inset 4px 0 0 0 var(--orange);
+}
+
+.alert-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.alert-item-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.alert-new-pill {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.alert-seen-pill {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink-muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.alert-cat-dose {
+  background: var(--teal-soft);
+  color: var(--teal-dark);
+}
+
+.alert-cat-event {
+  background: var(--orange-hover);
+  color: var(--orange-dark);
+}
+
+.alert-item-msg {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+.alert-item-meta {
+  font-size: 12px;
+  color: var(--ink-muted);
 }
 
 /* Toast */
@@ -2111,6 +2286,14 @@ tbody tr.future-row {
             <button id="modeRealtimeBtn" class="seg-btn" type="button">Real-Time</button>
             <button id="modeManualBtn" class="seg-btn" type="button">Artificial Time</button>
           </div>
+          <button id="caseAlertBtn" class="btn btn-secondary btn-sm alert-trigger-btn" type="button" aria-label="Case alerts">
+            <svg class="alert-bell-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <span>Alerts</span>
+            <span id="caseAlertCountBadge" class="alert-count-badge hidden">0</span>
+          </button>
           <button id="toggleStatusBtn" class="btn btn-secondary btn-sm" type="button">End Case</button>
           <button id="deleteCaseBtn" class="btn btn-danger-outline btn-sm" type="button" title="Delete case">Delete</button>
         </div>
@@ -2281,7 +2464,7 @@ tbody tr.future-row {
       </div>
 
       <!-- CPB Key Events & Operative Timings -->
-      <div class="card" id="eventsSectionCard">
+      <div class="card card-accent-orange" id="eventsSectionCard">
         <div class="card-header wrap-gap">
           <h2>CPB Key Events &amp; Timings</h2>
           <span id="eventsActiveSummary" class="chip">0 events</span>
@@ -2464,6 +2647,21 @@ tbody tr.future-row {
         <button id="deleteCancelBtn" type="button" class="btn btn-secondary btn-sm">Cancel</button>
         <button id="deleteConfirmBtn" type="button" class="btn btn-danger-outline btn-sm">Delete Case</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Case Alerts Modal -->
+  <div id="alertsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="alertsModalTitle">
+    <div class="modal-card modal-wide">
+      <div class="card-header">
+        <h2 id="alertsModalTitle">Case Alerts</h2>
+        <button id="alertsCloseBtn" class="btn btn-ghost btn-sm" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="alerts-modal-toolbar">
+        <span id="alertsModalSub" class="small muted">No events recorded yet</span>
+        <button id="ackAllAlertsBtn" class="btn btn-primary btn-sm" type="button">Acknowledge All</button>
+      </div>
+      <div id="alertsListWrap" class="alerts-list"></div>
     </div>
   </div>
 
@@ -3263,6 +3461,7 @@ function doPost(e) {
       const APP_ACCESS_PASSWORD = 'pwhcardiac';
       const CASES_KEY = 'prodose_standalone_cases_v1';
       const LOGIN_KEY = 'prodose_standalone_login_v1';
+      const ACK_ALERTS_KEY = 'prodose_ack_alerts_v1';
 
       function computeAccessToken(secret) {
         let h = 2166136261;
@@ -3647,6 +3846,110 @@ function doPost(e) {
         return name || role;
       }
 
+      function loadAckedAlertsMap() {
+        try {
+          const raw = localStorage.getItem(ACK_ALERTS_KEY);
+          if (!raw) return {};
+          const parsed = JSON.parse(raw);
+          return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+        } catch {
+          return {};
+        }
+      }
+
+      function saveAckedAlertsMap(map) {
+        try {
+          localStorage.setItem(ACK_ALERTS_KEY, JSON.stringify(map));
+        } catch {
+          // ignore storage failures
+        }
+      }
+
+      function getAckedAlertIds(caseId) {
+        const map = loadAckedAlertsMap();
+        return new Set(Array.isArray(map[caseId]) ? map[caseId] : []);
+      }
+
+      function formatAlertClock(iso) {
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return '—';
+        const now = new Date();
+        const sameDay =
+          d.getFullYear() === now.getFullYear() &&
+          d.getMonth() === now.getMonth() &&
+          d.getDate() === now.getDate();
+        if (sameDay) {
+          return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+        }
+        return d.toLocaleString([], {
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        });
+      }
+
+      function buildCaseAlertItems(caseObj) {
+        if (!caseObj) return { items: [], unreadCount: 0 };
+        const ackSet = getAckedAlertIds(caseObj.id);
+        const raw = [];
+
+        for (const d of caseObj.doses || []) {
+          const id = `dose:${d.id || `${d.doseType}:${d.doseIu}:${d.administeredAt}`}`;
+          raw.push({
+            id,
+            kind: 'dose',
+            badgeLabel: 'Heparin',
+            timestampMs: Date.parse(d.administeredAt) || 0,
+            timestampIso: d.administeredAt,
+            message: `New ${doseTypeLabel(d.doseType)} (${formatNum(Math.round(d.doseIu))} IU) by ${formatAuthor(d.recordedByName, d.recordedByRole)} at ${formatAlertClock(d.administeredAt)}`,
+            note: d.note || '',
+          });
+        }
+
+        for (const ev of caseObj.events || []) {
+          const id = `event:${ev.id || `${ev.eventType}:${ev.timestamp}`}`;
+          raw.push({
+            id,
+            kind: 'event',
+            badgeLabel: 'CPB Event',
+            timestampMs: Date.parse(ev.timestamp) || 0,
+            timestampIso: ev.timestamp,
+            message: `${EVENT_TYPE_LABELS[ev.eventType] || ev.eventType} by ${formatAuthor(ev.recordedByName, ev.recordedByRole)} at ${formatAlertClock(ev.timestamp)}`,
+            note: '',
+          });
+        }
+
+        const items = raw
+          .map((item) => ({ ...item, isNew: !ackSet.has(item.id) }))
+          .sort((a, b) => {
+            if (a.isNew !== b.isNew) return (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0);
+            if (b.timestampMs !== a.timestampMs) return b.timestampMs - a.timestampMs;
+            return b.id.localeCompare(a.id);
+          });
+
+        const unreadCount = items.reduce((acc, it) => acc + (it.isNew ? 1 : 0), 0);
+        return { items, unreadCount };
+      }
+
+      function acknowledgeAllCaseAlerts(caseObj) {
+        if (!caseObj) return;
+        const { items } = buildCaseAlertItems(caseObj);
+        const map = loadAckedAlertsMap();
+        map[caseObj.id] = items.map((it) => it.id);
+        saveAckedAlertsMap(map);
+      }
+
+      function clearAckedAlertsForCase(caseId) {
+        if (!caseId) return;
+        const map = loadAckedAlertsMap();
+        if (Object.prototype.hasOwnProperty.call(map, caseId)) {
+          delete map[caseId];
+          saveAckedAlertsMap(map);
+        }
+      }
+
       function getCurrentCase() {
         return state.cases.find((c) => c.id === state.currentCaseId) || null;
       }
@@ -3846,6 +4149,7 @@ function doPost(e) {
         state.currentCaseId = null;
         state.editingDoseId = null;
         state.editingEventId = null;
+        $('alertsModal').classList.add('hidden');
         if (window.location.hash) {
           window.location.hash = '';
         }
@@ -4486,6 +4790,55 @@ function doPost(e) {
         });
       }
 
+      function renderAlertsModal(caseObj) {
+        const { items, unreadCount } = buildCaseAlertItems(caseObj);
+        $('alertsModalTitle').textContent = `Case Alerts · Pump #${caseObj.pumpNumber}`;
+        if (items.length === 0) {
+          $('alertsModalSub').textContent = 'No events recorded in this case yet.';
+        } else if (unreadCount > 0) {
+          $('alertsModalSub').textContent = `${unreadCount} new · ${items.length} total event${items.length === 1 ? '' : 's'}`;
+        } else {
+          $('alertsModalSub').textContent = `All ${items.length} event${items.length === 1 ? '' : 's'} acknowledged`;
+        }
+        $('ackAllAlertsBtn').disabled = unreadCount === 0;
+
+        const wrap = $('alertsListWrap');
+        if (items.length === 0) {
+          wrap.innerHTML =
+            '<div class="empty-state"><p style="margin:0">No doses or CPB key events have been logged for this case yet.</p></div>';
+          return;
+        }
+
+        wrap.innerHTML = items
+          .map(
+            (it) => `
+              <div class="alert-item ${it.isNew ? 'alert-item-new' : ''}">
+                <div class="alert-item-head">
+                  <div class="alert-item-badges">
+                    ${it.isNew ? '<span class="alert-new-pill">NEW</span>' : '<span class="alert-seen-pill">Acknowledged</span>'}
+                    <span class="ev-tag ${it.kind === 'dose' ? 'alert-cat-dose' : 'alert-cat-event'}">${escapeHtml(it.badgeLabel)}</span>
+                  </div>
+                  <span class="mono small muted">${escapeHtml(formatShortDateTime(it.timestampIso))}</span>
+                </div>
+                <div class="alert-item-msg">${escapeHtml(it.message)}</div>
+                ${it.note ? `<div class="alert-item-meta">Note: ${escapeHtml(it.note)}</div>` : ''}
+              </div>
+            `
+          )
+          .join('');
+      }
+
+      function renderCaseAlertsBadge(caseObj) {
+        const { unreadCount } = buildCaseAlertItems(caseObj);
+        $('caseAlertBtn').classList.toggle('has-unread-alerts', unreadCount > 0);
+        const badge = $('caseAlertCountBadge');
+        badge.textContent = String(unreadCount);
+        badge.classList.toggle('hidden', unreadCount === 0);
+        if (!$('alertsModal').classList.contains('hidden')) {
+          renderAlertsModal(caseObj);
+        }
+      }
+
       function renderCaseDetailLive(caseObj) {
         const evalMs = getEvalTimeMs(caseObj);
         const calc = calculateProdose({
@@ -4569,6 +4922,7 @@ function doPost(e) {
         syncFormInputsFromCase();
         renderCaseDetailLive(c);
         renderEventsLog(c);
+        renderCaseAlertsBadge(c);
       }
 
       function render() {
@@ -5092,6 +5446,27 @@ function doPost(e) {
           showToast(next === 'completed' ? 'Case marked completed' : 'Case reopened');
         };
 
+        // Case Alerts Modal
+        const closeAlertsModal = () => $('alertsModal').classList.add('hidden');
+        $('caseAlertBtn').onclick = () => {
+          const c = getCurrentCase();
+          if (!c) return;
+          renderAlertsModal(c);
+          $('alertsModal').classList.remove('hidden');
+        };
+        $('alertsCloseBtn').onclick = closeAlertsModal;
+        $('alertsModal').addEventListener('click', (e) => {
+          if (e.target === $('alertsModal')) closeAlertsModal();
+        });
+        $('ackAllAlertsBtn').onclick = () => {
+          const c = getCurrentCase();
+          if (!c) return;
+          acknowledgeAllCaseAlerts(c);
+          renderCaseAlertsBadge(c);
+          renderAlertsModal(c);
+          showToast('All alerts acknowledged');
+        };
+
         // Delete Modal
         const closeDeleteModal = () => $('deleteModal').classList.add('hidden');
         $('deleteCaseBtn').onclick = () => {
@@ -5107,6 +5482,7 @@ function doPost(e) {
           if (!c) return;
           closeDeleteModal();
           const remark = getRemark(c);
+          clearAckedAlertsForCase(c.id);
           saveLocalCases(state.cases.filter((item) => item.id !== c.id));
           navigateToLobby();
 

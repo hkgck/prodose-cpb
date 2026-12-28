@@ -14,6 +14,7 @@ import {
 // Update this constant and redeploy the app to change the department entry password.
 const APP_ACCESS_PASSWORD = 'pwhcardiac';
 const LOGIN_KEY = 'prodose_local_login_v2';
+const ACK_ALERTS_KEY = 'prodose_ack_alerts_v1';
 
 function computeAccessToken(secret) {
   let h = 2166136261;
@@ -161,6 +162,110 @@ function formatAuthor(name, role) {
   if (!name && !role) return '—';
   if (name && role) return `${name} (${role})`;
   return name || role;
+}
+
+function loadAckedAlertsMap() {
+  try {
+    const raw = localStorage.getItem(ACK_ALERTS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveAckedAlertsMap(map) {
+  try {
+    localStorage.setItem(ACK_ALERTS_KEY, JSON.stringify(map));
+  } catch {
+    // ignore storage failures
+  }
+}
+
+function getAckedAlertIds(caseId) {
+  const map = loadAckedAlertsMap();
+  return new Set(Array.isArray(map[caseId]) ? map[caseId] : []);
+}
+
+function formatAlertClock(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  const now = new Date();
+  const sameDay =
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate();
+  if (sameDay) {
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+  }
+  return d.toLocaleString([], {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+}
+
+function buildCaseAlertItems(caseObj) {
+  if (!caseObj) return { items: [], unreadCount: 0 };
+  const ackSet = getAckedAlertIds(caseObj.id);
+  const raw = [];
+
+  for (const d of caseObj.doses || []) {
+    const id = `dose:${d.id || `${d.doseType}:${d.doseIu}:${d.administeredAt}`}`;
+    raw.push({
+      id,
+      kind: 'dose',
+      badgeLabel: 'Heparin',
+      timestampMs: Date.parse(d.administeredAt) || 0,
+      timestampIso: d.administeredAt,
+      message: `New ${doseTypeLabel(d.doseType)} (${formatNum(Math.round(d.doseIu))} IU) by ${formatAuthor(d.recordedByName, d.recordedByRole)} at ${formatAlertClock(d.administeredAt)}`,
+      note: d.note || '',
+    });
+  }
+
+  for (const ev of caseObj.events || []) {
+    const id = `event:${ev.id || `${ev.eventType}:${ev.timestamp}`}`;
+    raw.push({
+      id,
+      kind: 'event',
+      badgeLabel: 'CPB Event',
+      timestampMs: Date.parse(ev.timestamp) || 0,
+      timestampIso: ev.timestamp,
+      message: `${EVENT_TYPE_LABELS[ev.eventType] || ev.eventType} by ${formatAuthor(ev.recordedByName, ev.recordedByRole)} at ${formatAlertClock(ev.timestamp)}`,
+      note: '',
+    });
+  }
+
+  const items = raw
+    .map((item) => ({ ...item, isNew: !ackSet.has(item.id) }))
+    .sort((a, b) => {
+      if (a.isNew !== b.isNew) return (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0);
+      if (b.timestampMs !== a.timestampMs) return b.timestampMs - a.timestampMs;
+      return b.id.localeCompare(a.id);
+    });
+
+  const unreadCount = items.reduce((acc, it) => acc + (it.isNew ? 1 : 0), 0);
+  return { items, unreadCount };
+}
+
+function acknowledgeAllCaseAlerts(caseObj) {
+  if (!caseObj) return;
+  const { items } = buildCaseAlertItems(caseObj);
+  const map = loadAckedAlertsMap();
+  map[caseObj.id] = items.map((it) => it.id);
+  saveAckedAlertsMap(map);
+}
+
+function clearAckedAlertsForCase(caseId) {
+  if (!caseId) return;
+  const map = loadAckedAlertsMap();
+  if (Object.prototype.hasOwnProperty.call(map, caseId)) {
+    delete map[caseId];
+    saveAckedAlertsMap(map);
+  }
 }
 
 function getCurrentCase() {
@@ -350,6 +455,7 @@ function navigateToLobby() {
   state.currentCaseId = null;
   state.editingDoseId = null;
   state.editingEventId = null;
+  $('alertsModal').classList.add('hidden');
   window.history.pushState({}, '', '/');
   render();
 }
@@ -980,6 +1086,55 @@ function renderEventsLog(caseObj) {
   });
 }
 
+function renderAlertsModal(caseObj) {
+  const { items, unreadCount } = buildCaseAlertItems(caseObj);
+  $('alertsModalTitle').textContent = `Case Alerts · Pump #${caseObj.pumpNumber}`;
+  if (items.length === 0) {
+    $('alertsModalSub').textContent = 'No events recorded in this case yet.';
+  } else if (unreadCount > 0) {
+    $('alertsModalSub').textContent = `${unreadCount} new · ${items.length} total event${items.length === 1 ? '' : 's'}`;
+  } else {
+    $('alertsModalSub').textContent = `All ${items.length} event${items.length === 1 ? '' : 's'} acknowledged`;
+  }
+  $('ackAllAlertsBtn').disabled = unreadCount === 0;
+
+  const wrap = $('alertsListWrap');
+  if (items.length === 0) {
+    wrap.innerHTML =
+      '<div class="empty-state"><p style="margin:0">No doses or CPB key events have been logged for this case yet.</p></div>';
+    return;
+  }
+
+  wrap.innerHTML = items
+    .map(
+      (it) => `
+        <div class="alert-item ${it.isNew ? 'alert-item-new' : ''}">
+          <div class="alert-item-head">
+            <div class="alert-item-badges">
+              ${it.isNew ? '<span class="alert-new-pill">NEW</span>' : '<span class="alert-seen-pill">Acknowledged</span>'}
+              <span class="ev-tag ${it.kind === 'dose' ? 'alert-cat-dose' : 'alert-cat-event'}">${escapeHtml(it.badgeLabel)}</span>
+            </div>
+            <span class="mono small muted">${escapeHtml(formatShortDateTime(it.timestampIso))}</span>
+          </div>
+          <div class="alert-item-msg">${escapeHtml(it.message)}</div>
+          ${it.note ? `<div class="alert-item-meta">Note: ${escapeHtml(it.note)}</div>` : ''}
+        </div>
+      `
+    )
+    .join('');
+}
+
+function renderCaseAlertsBadge(caseObj) {
+  const { unreadCount } = buildCaseAlertItems(caseObj);
+  $('caseAlertBtn').classList.toggle('has-unread-alerts', unreadCount > 0);
+  const badge = $('caseAlertCountBadge');
+  badge.textContent = String(unreadCount);
+  badge.classList.toggle('hidden', unreadCount === 0);
+  if (!$('alertsModal').classList.contains('hidden')) {
+    renderAlertsModal(caseObj);
+  }
+}
+
 function renderCaseDetailLive(caseObj) {
   const evalMs = getEvalTimeMs(caseObj);
   const calc = calculateProdose({
@@ -1063,6 +1218,7 @@ function renderCaseView() {
   syncFormInputsFromCase();
   renderCaseDetailLive(c);
   renderEventsLog(c);
+  renderCaseAlertsBadge(c);
 }
 
 function render() {
@@ -1465,6 +1621,27 @@ function bindEvents() {
     showToast(next === 'completed' ? 'Case marked completed' : 'Case reopened');
   };
 
+  // Case Alerts Modal
+  const closeAlertsModal = () => $('alertsModal').classList.add('hidden');
+  $('caseAlertBtn').onclick = () => {
+    const c = getCurrentCase();
+    if (!c) return;
+    renderAlertsModal(c);
+    $('alertsModal').classList.remove('hidden');
+  };
+  $('alertsCloseBtn').onclick = closeAlertsModal;
+  $('alertsModal').addEventListener('click', (e) => {
+    if (e.target === $('alertsModal')) closeAlertsModal();
+  });
+  $('ackAllAlertsBtn').onclick = () => {
+    const c = getCurrentCase();
+    if (!c) return;
+    acknowledgeAllCaseAlerts(c);
+    renderCaseAlertsBadge(c);
+    renderAlertsModal(c);
+    showToast('All alerts acknowledged');
+  };
+
   // Delete Modal
   const closeDeleteModal = () => $('deleteModal').classList.add('hidden');
   $('deleteCaseBtn').onclick = () => {
@@ -1483,6 +1660,7 @@ function bindEvents() {
       const res = await apiFetch(`/api/cases/${encodeURIComponent(c.id)}`, {
         method: 'DELETE',
       });
+      clearAckedAlertsForCase(c.id);
       applyMutationResponse(res);
       showToast(`Deleted ${getRemark(c)}`);
       navigateToLobby();

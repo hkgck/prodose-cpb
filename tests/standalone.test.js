@@ -280,3 +280,50 @@ test('standalone HTML enforces app password gate, Du Bois BSA, and CPB key event
   assert.equal(ev.acp.isActive, true);
   assert.equal(ev.acp.totalMin, 8);
 });
+
+test('per-case event alerts modal and orange CPB key events theme are configured consistently', () => {
+  const htmlFiles = [WORKSPACE_HTML, path.join(APP_DIR, 'public', 'index.html')];
+  for (const filePath of htmlFiles) {
+    const html = fs.readFileSync(filePath, 'utf8');
+    const name = path.basename(filePath);
+    const manualIdx = html.indexOf('id="modeManualBtn"');
+    const alertIdx = html.indexOf('id="caseAlertBtn"');
+    const endCaseIdx = html.indexOf('id="toggleStatusBtn"');
+    assert.ok(manualIdx !== -1 && alertIdx !== -1 && endCaseIdx !== -1, `Missing header buttons in ${name}`);
+    assert.ok(
+      manualIdx < alertIdx && alertIdx < endCaseIdx,
+      `#caseAlertBtn must sit between #modeManualBtn and #toggleStatusBtn in ${name}`
+    );
+
+    const requiredIds = [
+      'id="caseAlertCountBadge"',
+      'id="alertsModal"',
+      'id="alertsModalTitle"',
+      'id="alertsModalSub"',
+      'id="ackAllAlertsBtn"',
+      'id="alertsListWrap"',
+      'class="card card-accent-orange" id="eventsSectionCard"',
+    ];
+    for (const token of requiredIds) {
+      assert.ok(html.includes(token), `Missing ${token} in ${name}`);
+    }
+  }
+
+  const standaloneCss = readStandalone().match(/<style>([\s\S]*?)<\/style>/)[1];
+  const publicCss = fs.readFileSync(path.join(APP_DIR, 'public', 'styles.css'), 'utf8');
+  for (const [label, css] of [['standalone', standaloneCss], ['public/styles.css', publicCss]]) {
+    const rootBlock = css.match(/:root\s*\{([\s\S]*?)\}/)[1];
+    for (const tok of ['--orange', '--orange-dark', '--orange-soft', '--orange-hover', '--orange-border', '--orange-muted']) {
+      assert.ok(rootBlock.includes(`${tok}:`), `Missing ${tok} in :root of ${label}`);
+    }
+    const activeRule = css.match(/\.event-btn-active\s*\{([^}]*)\}/);
+    assert.ok(activeRule, `Missing .event-btn-active rule in ${label}`);
+    assert.ok(activeRule[1].includes('var(--orange)'), `.event-btn-active must use var(--orange) in ${label}`);
+    assert.equal(activeRule[1].includes('var(--teal)'), false, `.event-btn-active must not use var(--teal) in ${label}`);
+  }
+
+  const mainScript = extractMainScript(readStandalone());
+  for (const symbol of ['ACK_ALERTS_KEY', 'buildCaseAlertItems', 'acknowledgeAllCaseAlerts', 'renderCaseAlertsBadge']) {
+    assert.ok(mainScript.includes(symbol), `Missing ${symbol} in standalone script`);
+  }
+});
