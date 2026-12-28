@@ -339,7 +339,9 @@ test('sync URL/passcode dropdowns, Code.gs shift cipher, 2-part pump, ACT 3-min 
     'id="addUrlModal"',
     'id="newSyncUrlInput"',
     'id="syncPasscodeSelect"',
-    'id="pumpPrefixInput"',
+    'id="pumpPrefixSelect"',
+    'id="altPrefixModal"',
+    'id="altPrefixInput"',
     'id="dosePreActInput"',
     'id="dosePostActInput"',
     'id="actTimerBanner"',
@@ -348,7 +350,10 @@ test('sync URL/passcode dropdowns, Code.gs shift cipher, 2-part pump, ACT 3-min 
     'id="actPromptSaveAndSuppBtn"',
     'id="protamineSectionCard"',
     'id="startProtamineBtn"',
+    'id="baselineActField"',
     'id="baselineActInput"',
+    'id="baselineActAutoWrap"',
+    'id="baselineActAutoVal"',
     'id="postProtamineActInput"',
     'id="compareBaselineAct"',
     'id="caseSummaryBtn"',
@@ -358,6 +363,17 @@ test('sync URL/passcode dropdowns, Code.gs shift cipher, 2-part pump, ACT 3-min 
   ];
   for (const tok of requiredIds) {
     assert.ok(html.includes(tok), `Missing ${tok} in prodose-cpb.html`);
+  }
+  assert.ok(html.includes('__enter_alt__'), 'Prefix dropdown must include Enter alternative option');
+  assert.ok(html.includes('mobile-web-app-capable'), 'Android PWA meta tag must exist');
+  assert.equal(html.includes('id="pumpPrefixInput"'), false, 'Legacy #pumpPrefixInput must be replaced by #pumpPrefixSelect');
+
+  const publicCss = fs.readFileSync(path.join(APP_DIR, 'public', 'styles.css'), 'utf8');
+  const standaloneCss = html.match(/<style>([\s\S]*?)<\/style>/)[1];
+  for (const [label, css] of [['public/styles.css', publicCss], ['standalone', standaloneCss]]) {
+    for (const cssTok of ['select.pump-prefix-select', 'input[type="number"].pump-seq-input', 'overflow-x: clip', '.dose-form-extended']) {
+      assert.ok(css.includes(cssTok), `Missing ${cssTok} in ${label}`);
+    }
   }
 
   assert.ok(

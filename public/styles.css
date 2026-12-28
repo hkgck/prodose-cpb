@@ -50,7 +50,9 @@ body {
   font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.5;
-  overflow-x: hidden;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -260,6 +262,8 @@ summary {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* Mandatory Login Screen */
@@ -381,7 +385,7 @@ summary {
 }
 
 .last-sync-meta {
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .lobby-grid {
@@ -389,6 +393,12 @@ summary {
   grid-template-columns: minmax(300px, 410px) minmax(0, 1fr);
   gap: 16px;
   align-items: start;
+}
+
+.lobby-grid > *,
+.detail-grid > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .detail-grid {
@@ -405,6 +415,8 @@ summary {
   border-radius: var(--radius-md);
   padding: 18px;
   box-shadow: var(--shadow-sm);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .card-accent-top {
@@ -416,6 +428,7 @@ summary {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  flex-wrap: wrap;
   margin-bottom: 14px;
 }
 
@@ -515,7 +528,8 @@ summary {
   font-size: 12px;
   font-weight: 600;
   color: var(--ink-muted);
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.3;
 }
 
 input[type="text"],
@@ -2052,33 +2066,39 @@ tbody tr.future-row {
   display: flex;
   gap: 8px;
   align-items: stretch;
+  width: 100%;
+  min-width: 0;
 }
 
 .pump-compound-input {
   display: flex;
   align-items: center;
-  flex: 1;
+  flex: 1 1 0;
+  width: 100%;
   min-width: 0;
   gap: 6px;
 }
 
-.pump-prefix-input {
-  width: 82px;
-  flex-shrink: 0;
-  text-align: center;
+select.pump-prefix-select {
+  width: 108px;
+  flex: 0 0 108px;
   font-weight: 700;
+  text-align: center;
   background: var(--surface-alt);
+  padding-left: 8px;
+  padding-right: 22px;
 }
 
 .pump-dash {
   font-size: 18px;
   font-weight: 700;
   color: var(--ink-muted);
-  flex-shrink: 0;
+  flex: 0 0 auto;
 }
 
-.pump-seq-input {
-  flex: 1;
+input[type="number"].pump-seq-input {
+  width: auto;
+  flex: 1 1 0;
   min-width: 0;
 }
 
@@ -2384,14 +2404,79 @@ tbody tr.future-row {
   padding: 6px 8px;
 }
 
+/* Auto-fetched Read-only Pre-Heparin Baseline ACT */
+.protamine-act-form.protamine-act-form-post-only {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+
+.baseline-act-auto-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.input-locked {
+  background: var(--surface-alt);
+  color: var(--ink-muted);
+  border-style: dashed;
+}
+
+@media (max-width: 980px) {
+  .dose-form-extended {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 @media (max-width: 640px) {
+  .card {
+    padding: 14px;
+  }
+
+  .dose-form,
+  .dose-form-extended {
+    grid-template-columns: 1fr;
+    padding: 12px;
+  }
+
   .pump-two-part-row {
     flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pump-two-part-row .btn {
+    width: 100%;
+  }
+
+  select.pump-prefix-select {
+    width: 112px;
+    flex: 0 0 112px;
+  }
+
+  .case-header-actions {
+    width: 100%;
+  }
+
+  .case-header-actions .segmented {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .case-header-actions .btn {
+    flex: 1 1 auto;
   }
 
   .protamine-snapshot-grid,
   .act-compare-grid,
-  .protamine-act-form {
+  .protamine-act-form,
+  .protamine-act-form.protamine-act-form-post-only {
     grid-template-columns: 1fr;
   }
 
@@ -2402,5 +2487,14 @@ tbody tr.future-row {
 
   .summary-export-actions .btn {
     flex: 1;
+  }
+
+  .modal-card,
+  .modal-wide,
+  .modal-summary {
+    max-width: 100%;
+    border-radius: 18px 18px 0 0;
+    padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+    max-height: 88vh;
   }
 }
