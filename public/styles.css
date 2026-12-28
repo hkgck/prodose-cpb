@@ -43,7 +43,22 @@ body {
   font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.5;
+  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+}
+
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+button,
+a,
+input,
+select,
+summary {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .hidden {
@@ -80,8 +95,10 @@ body {
   position: sticky;
   top: 0;
   z-index: 30;
+  padding-top: env(safe-area-inset-top);
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
 }
 
@@ -1109,10 +1126,78 @@ select:focus {
   gap: 6px;
 }
 
-/* Tables */
+.time-input-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.time-input-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Tables & Mobile Dose Cards */
 .table-wrap {
   width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.dose-cards-mobile {
+  display: none;
+}
+
+.dose-card {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dose-card.future-row {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+}
+
+.dose-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dose-card-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--surface-alt);
+  font-size: 12px;
+}
+
+.dose-card-metric-label {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.dose-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Mobile Sticky Readout Bar */
+.mobile-sticky-bar {
+  display: none;
 }
 
 table {
@@ -1313,14 +1398,46 @@ tbody tr.future-row {
   }
 }
 
+@media (max-width: 768px) {
+  input[type="text"],
+  input[type="number"],
+  input[type="search"],
+  input[type="password"],
+  input[type="datetime-local"],
+  select,
+  textarea {
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  input[type="datetime-local"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
 @media (max-width: 640px) {
   .container {
-    padding: 14px 12px 40px;
+    padding: 12px 12px 40px;
+  }
+
+  .in-case-view .container {
+    padding-bottom: calc(104px + env(safe-area-inset-bottom));
   }
 
   .topbar-inner {
     padding: 8px 12px;
     gap: 6px;
+  }
+
+  .in-case-view .brand {
+    display: none;
+  }
+
+  .sync-badge {
+    padding: 5px 8px;
   }
 
   .brand-sub,
@@ -1333,8 +1450,26 @@ tbody tr.future-row {
   }
 
   .user-btn {
-    max-width: 120px;
-    padding: 5px 9px;
+    max-width: 118px;
+    padding: 6px 10px;
+    min-height: 36px;
+  }
+
+  .btn {
+    min-height: 44px;
+  }
+
+  .btn-sm {
+    min-height: 38px;
+  }
+
+  .seg-btn {
+    min-height: 36px;
+  }
+
+  .role-card {
+    min-height: 76px;
+    padding: 16px;
   }
 
   .role-grid,
@@ -1343,16 +1478,32 @@ tbody tr.future-row {
     grid-template-columns: 1fr;
   }
 
-  .hero-panel {
-    grid-template-columns: 1fr;
+  .case-header {
+    padding: 12px 14px;
+    gap: 10px;
   }
 
-  .hero-metrics {
+  .hero-panel {
     grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .hero-card {
+    padding: 14px 12px;
   }
 
   .hero-value {
-    font-size: 30px;
+    font-size: 26px;
+  }
+
+  .hero-unit {
+    font-size: 14px;
+  }
+
+  .hero-metrics {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr 1fr;
+    padding: 12px;
   }
 
   .case-row {
@@ -1370,8 +1521,35 @@ tbody tr.future-row {
     text-align: left;
   }
 
+  .quick-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+
+  .quick-actions .btn {
+    padding: 6px 6px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.2;
+    min-height: 44px;
+    font-size: 12px;
+  }
+
   .dose-form {
     grid-template-columns: 1fr;
+    padding: 12px;
+  }
+
+  .dose-table-desktop {
+    display: none;
+  }
+
+  .dose-cards-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
 
   .search-input {
@@ -1397,5 +1575,92 @@ tbody tr.future-row {
 
   .input-row {
     flex-direction: column;
+  }
+
+  .mobile-sticky-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border-strong);
+    box-shadow: 0 -4px 16px rgba(15, 35, 51, 0.08);
+  }
+
+  .mobile-sticky-metrics {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .mobile-sticky-item {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+    min-width: 0;
+  }
+
+  .mobile-sticky-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    white-space: nowrap;
+  }
+
+  .mobile-sticky-round {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ink-muted);
+  }
+
+  .mobile-sticky-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .in-case-view .toast {
+    bottom: calc(86px + env(safe-area-inset-bottom));
+  }
+
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal-card,
+  .modal-wide {
+    max-width: 100%;
+    border-radius: 18px 18px 0 0;
+    padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+    max-height: 88vh;
+  }
+}
+
+@media (max-width: 420px) {
+  .sync-badge #syncText {
+    display: none;
+  }
+
+  .sync-badge {
+    padding: 7px;
+  }
+
+  .mobile-sticky-metrics {
+    gap: 10px;
+  }
+
+  .mobile-sticky-item strong {
+    font-size: 13px;
   }
 }

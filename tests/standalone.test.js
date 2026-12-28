@@ -159,3 +159,22 @@ test('extracted PRODOSE engine functions pass benchmark, weight cap, obesity, an
   const remark = formatPumpRemark(42, '2026-12-28T08:15:00');
   assert.match(remark, /^Pump #42 · \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
 });
+
+test('standalone HTML includes iPhone and mobile UX optimizations', () => {
+  const html = readStandalone();
+  const requiredTokens = [
+    'viewport-fit=cover',
+    'apple-mobile-web-app-capable',
+    'apple-mobile-web-app-title',
+    'apple-touch-icon',
+    'font-size: 16px',
+    'env(safe-area-inset-bottom)',
+    'id="mobileStickyBar"',
+    'dose-cards-mobile',
+    'id="doseTimeNowBtn"',
+    'inputmode="decimal"',
+  ];
+  for (const token of requiredTokens) {
+    assert.ok(html.includes(token), `Expected mobile UX token missing: ${token}`);
+  }
+});

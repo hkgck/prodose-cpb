@@ -7,6 +7,7 @@ Reference: Miles LF et al., *PLoS Med*. 2021;18(6):e1003658 (NCT03532594).
 ## Live Web App & Single-File Download
 - **Web App (GitHub Pages — phones, tablets & desktops):** https://hkgck.github.io/prodose-cpb/
 - **Standalone offline HTML download:** [prodose-cpb.html](prodose-cpb.html) (identical single-file copy served at `index.html`)
+- **One-page teammate quick-start guide:** [TEAM_GUIDE.md](TEAM_GUIDE.md)
 
 Open the web app link on any device, sign in as **Anaesthetist** or **Perfusionist**, and paste your Google Apps Script Web App URL once under **Sheet Sync** to sync across devices via your own Google Spreadsheet.
 

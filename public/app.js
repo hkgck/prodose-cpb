@@ -346,6 +346,7 @@ function renderHeaderControls() {
   $('sheetSyncBtn').classList.toggle('hidden', !loggedIn);
   $('switchUserBtn').classList.toggle('hidden', !loggedIn);
   $('backBtn').classList.toggle('hidden', !loggedIn || !state.currentCaseId);
+  document.body.classList.toggle('in-case-view', loggedIn && Boolean(state.currentCaseId));
   if (loggedIn) {
     $('userLabel').textContent = `${state.user.name} · ${state.user.role} (Switch)`;
   }
@@ -356,6 +357,7 @@ function renderLoginView() {
   $('loginView').classList.remove('hidden');
   $('lobbyView').classList.add('hidden');
   $('caseView').classList.add('hidden');
+  $('mobileStickyBar').classList.add('hidden');
   document.querySelectorAll('.role-card').forEach((card) => {
     const isSel = card.getAttribute('data-role') === state.selectedLoginRole;
     card.classList.toggle('selected', isSel);
@@ -480,6 +482,7 @@ function renderLobby() {
   $('loginView').classList.add('hidden');
   $('lobbyView').classList.remove('hidden');
   $('caseView').classList.add('hidden');
+  $('mobileStickyBar').classList.add('hidden');
 
   const activeCases = state.cases.filter((c) => c.status === 'active');
   const completedCases = state.cases.filter((c) => c.status === 'completed');
@@ -722,23 +725,60 @@ function renderDoseTables(caseObj, calc) {
       })
       .join('');
 
+    const cards = doses
+      .map((d) => {
+        const step = stepById.get(d.id);
+        const isFuture = futureIds.has(d.id);
+        const dtText = step ? `${formatNum(step.dtMin, 1)}m` : 'After';
+        const thText = step ? `${formatNum(step.tHalfMin, 1)}m` : '—';
+        const remText = step ? `${formatNum(Math.round(step.cEnd))} IU` : 'Excluded';
+
+        return `
+          <article class="dose-card ${isFuture ? 'future-row' : ''}">
+            <div class="dose-card-top">
+              <div>
+                <span class="dose-type-tag tag-${escapeHtml(d.doseType)}">${escapeHtml(doseTypeLabel(d.doseType))}</span>
+                <strong class="mono" style="margin-left:6px">${formatNum(Math.round(d.doseIu))} IU</strong>
+              </div>
+              <span class="mono small muted">${escapeHtml(formatShortDateTime(d.administeredAt))}</span>
+            </div>
+            <div class="dose-card-metrics mono">
+              <div><span class="dose-card-metric-label">&Delta;t</span><strong>${dtText}</strong></div>
+              <div><span class="dose-card-metric-label">t<sub>&frac12;</sub></span><strong>${thText}</strong></div>
+              <div><span class="dose-card-metric-label">End</span><strong>${remText}</strong></div>
+            </div>
+            <div class="dose-card-foot">
+              <div class="small muted">${escapeHtml(formatAuthor(d.recordedByName, d.recordedByRole))}${d.note ? ` &middot; <span>${escapeHtml(d.note)}</span>` : ''}</div>
+              <div class="row-actions">
+                <button class="btn btn-ghost btn-sm" type="button" data-edit-dose="${escapeHtml(d.id)}">Edit</button>
+                <button class="btn btn-danger-outline btn-sm" type="button" data-del-dose="${escapeHtml(d.id)}">Delete</button>
+              </div>
+            </div>
+          </article>
+        `;
+      })
+      .join('');
+
     wrap.innerHTML = `
-      <table>
-        <thead>
-          <tr>
-            <th>Time Given</th>
-            <th>Type</th>
-            <th class="num-col">Dose</th>
-            <th class="num-col">Interval (&Delta;t)</th>
-            <th class="num-col">C<sub>0</sub> After</th>
-            <th class="num-col">t<sub>&frac12;</sub></th>
-            <th class="num-col">End Heparin</th>
-            <th>Recorded By / Note</th>
-            <th class="num-col">Actions</th>
-          </tr>
-        </thead>
-        <tbody>${rows}</tbody>
-      </table>
+      <div class="dose-table-desktop">
+        <table>
+          <thead>
+            <tr>
+              <th>Time Given</th>
+              <th>Type</th>
+              <th class="num-col">Dose</th>
+              <th class="num-col">Interval (&Delta;t)</th>
+              <th class="num-col">C<sub>0</sub> After</th>
+              <th class="num-col">t<sub>&frac12;</sub></th>
+              <th class="num-col">End Heparin</th>
+              <th>Recorded By / Note</th>
+              <th class="num-col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+      <div class="dose-cards-mobile">${cards}</div>
     `;
 
     wrap.querySelectorAll('[data-edit-dose]').forEach((btn) => {
@@ -809,6 +849,9 @@ function renderCaseDetailLive(caseObj) {
 
   $('heroProtamineVal').textContent = formatNum(calc.protamineMg, 1);
   $('heroProtamineRounded').textContent = `${formatNum(calc.protamineRounded10Mg)} mg`;
+  $('mobileHeroHeparin').textContent = `${formatNum(Math.round(calc.residualHeparinIu))} IU`;
+  $('mobileHeroProtamine').textContent = `${formatNum(calc.protamineMg, 1)} mg`;
+  $('mobileHeroRounded').textContent = `(${formatNum(calc.protamineRounded10Mg)})`;
 
   $('statInitialIu').textContent = `${formatNum(Math.round(calc.initialHeparinIu))} IU`;
   $('statTotalIu').textContent = `${formatNum(Math.round(calc.totalHeparinIu))} IU`;
@@ -845,6 +888,7 @@ function renderCaseView() {
   $('loginView').classList.add('hidden');
   $('lobbyView').classList.add('hidden');
   $('caseView').classList.remove('hidden');
+  $('mobileStickyBar').classList.remove('hidden');
 
   $('casePumpTitle').textContent = `Pump #${c.pumpNumber}`;
   $('caseRemarkBadge').textContent = getRemark(c);
@@ -1152,6 +1196,15 @@ function bindEvents() {
   $('backBtn').onclick = navigateToLobby;
   $('reloadBtn').onclick = () => reloadData({ silent: false });
   $('sheetSyncBtn').onclick = openSyncModal;
+  $('mobileQuickReloadBtn').onclick = () => reloadData({ silent: false });
+  $('mobileJumpDoseBtn').onclick = () => {
+    const card = $('doseSectionCard');
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setTimeout(() => $('doseIuInput').focus(), 250);
+  };
+  $('doseTimeNowBtn').onclick = () => {
+    $('doseTimeInput').value = formatDateTimeLocal(Date.now());
+  };
 
   // Pump Number Check (0-1000)
   $('pumpCheckForm').addEventListener('submit', (e) => {
