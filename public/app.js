@@ -47,6 +47,8 @@ const state = {
   actPromptDoseId: null,
   dismissedActPromptDoseIds: new Set(),
   lastSelectedSyncUrl: DEFAULT_SCRIPT_URL,
+  selectedPumpPrefix: getFiscalYearPrefix(),
+  altPumpPrefix: '',
   pendingPumpNumber: null,
   pendingMatches: [],
   syncStatus: 'connecting',
@@ -507,6 +509,8 @@ function navigateToLobby() {
 }
 
 function navigateToCase(caseId) {
+  const altModal = $('altPrefixModal');
+  if (altModal) altModal.classList.add('hidden');
   state.currentCaseId = caseId;
   state.editingDoseId = null;
   state.editingEventId = null;
@@ -655,6 +659,24 @@ function renderPumpPrompt() {
   }
 }
 
+function renderPumpPrefixOptions(selectedPrefix = null) {
+  const sel = $('pumpPrefixSelect');
+  if (!sel) return;
+  const autoPrefix = getFiscalYearPrefix();
+  const target = selectedPrefix || state.selectedPumpPrefix || autoPrefix;
+  if (target && target !== autoPrefix && /^\d{4}$/.test(target)) {
+    state.altPumpPrefix = target;
+  }
+  const opts = [`<option value="${autoPrefix}">${autoPrefix}</option>`];
+  if (state.altPumpPrefix && state.altPumpPrefix !== autoPrefix) {
+    opts.push(`<option value="${escapeHtml(state.altPumpPrefix)}">${escapeHtml(state.altPumpPrefix)} (Alt)</option>`);
+  }
+  opts.push('<option value="__enter_alt__">Enter alternative…</option>');
+  sel.innerHTML = opts.join('');
+  sel.value = target && (target === autoPrefix || target === state.altPumpPrefix) ? target : autoPrefix;
+  state.selectedPumpPrefix = sel.value;
+}
+
 function renderLobby() {
   $('loginView').classList.add('hidden');
   $('lobbyView').classList.remove('hidden');
@@ -671,10 +693,7 @@ function renderLobby() {
   $('tabCompleted').classList.toggle('active', state.activeTab === 'completed');
   $('tabCompleted').setAttribute('aria-selected', String(state.activeTab === 'completed'));
 
-  const prefixEl = $('pumpPrefixInput');
-  if (prefixEl && document.activeElement !== prefixEl && !prefixEl.value) {
-    prefixEl.value = getFiscalYearPrefix();
-  }
+  renderPumpPrefixOptions();
   renderPumpPrompt();
 
   const pool = state.activeTab === 'active' ? activeCases : completedCases;
@@ -1172,28 +1191,45 @@ function updateDoseFormActFields() {
   const postField = $('dosePostActField');
   const preLabel = $('dosePreActLabel');
   const postLabel = $('dosePostActLabel');
+  const preInput = $('dosePreActInput');
   if (t === 'initial') {
     preField.classList.remove('hidden');
     postField.classList.remove('hidden');
-    preLabel.textContent = 'Pre-Heparin Baseline ACT (s)';
     postLabel.textContent = '3-Min Post-Loading ACT (s)';
-    $('dosePreActInput').placeholder = 'e.g. 125';
+    const existingBase = getCaseBaselineActSec(getCurrentCase());
+    if (!state.editingDoseId && existingBase !== null) {
+      preInput.value = String(existingBase);
+      preInput.readOnly = true;
+      preInput.classList.add('input-locked');
+      preLabel.textContent = 'Pre-Heparin Baseline ACT (s) · Auto-fetched';
+    } else {
+      preInput.readOnly = false;
+      preInput.classList.remove('input-locked');
+      preLabel.textContent = 'Pre-Heparin Baseline ACT (s)';
+      preInput.placeholder = 'e.g. 125';
+    }
   } else if (t === 'supplemental') {
+    preInput.readOnly = false;
+    preInput.classList.remove('input-locked');
     preField.classList.remove('hidden');
     postField.classList.remove('hidden');
     preLabel.textContent = 'Pre-Supplemental ACT (s)';
     postLabel.textContent = '3-Min Post-Supp. ACT (s)';
-    $('dosePreActInput').placeholder = 'e.g. 340';
+    preInput.placeholder = 'e.g. 340';
   } else if (t === 'bolus') {
+    preInput.readOnly = false;
+    preInput.classList.remove('input-locked');
     preField.classList.remove('hidden');
     postField.classList.add('hidden');
     preLabel.textContent = 'Pre-Bolus ACT (s)';
-    $('dosePreActInput').placeholder = 'e.g. 385';
+    preInput.placeholder = 'e.g. 385';
     $('dosePostActInput').value = '';
   } else {
+    preInput.readOnly = false;
+    preInput.classList.remove('input-locked');
     preField.classList.add('hidden');
     postField.classList.add('hidden');
-    $('dosePreActInput').value = '';
+    preInput.value = '';
     $('dosePostActInput').value = '';
   }
 }
@@ -1301,8 +1337,14 @@ function renderProtamineSection(caseObj, calc, evalMs) {
       ? Math.round(Number(caseObj.postProtamineActSec))
       : null;
 
-  if (document.activeElement !== $('baselineActInput')) {
-    $('baselineActInput').value = baseAct !== null ? String(baseAct) : '';
+  const hasBase = baseAct !== null;
+  $('baselineActField').classList.toggle('hidden', hasBase);
+  $('baselineActAutoWrap').classList.toggle('hidden', !hasBase);
+  $('protamineActForm').classList.toggle('protamine-act-form-post-only', hasBase);
+  $('baselineActAutoVal').textContent = hasBase ? `${baseAct} s` : '-- s';
+  $('savePostProtamineActBtn').textContent = hasBase ? 'Save Post-Protamine ACT' : 'Save ACT Values';
+  if (!hasBase && document.activeElement !== $('baselineActInput')) {
+    $('baselineActInput').value = '';
   }
   if (document.activeElement !== $('postProtamineActInput')) {
     $('postProtamineActInput').value = postAct !== null ? String(postAct) : '';
@@ -1636,7 +1678,9 @@ async function handleCreateCase({ pumpNumber, caseStartTime, timeMode }) {
     const created = res.case;
     state.pendingPumpNumber = null;
     $('pumpInput').value = '';
-    $('pumpPrefixInput').value = getFiscalYearPrefix();
+    state.altPumpPrefix = '';
+    state.selectedPumpPrefix = getFiscalYearPrefix();
+    renderPumpPrefixOptions(state.selectedPumpPrefix);
     showToast(`Started ${getRemark(created)}`);
     navigateToCase(created.id);
   } catch (err) {
@@ -2004,10 +2048,52 @@ function bindEvents() {
     };
   });
 
+  // Pump Year Prefix Dropdown & Enter Alternative Modal
+  const closeAltPrefixModal = (restore = true) => {
+    $('altPrefixModal').classList.add('hidden');
+    $('altPrefixError').classList.add('hidden');
+    if (restore) {
+      renderPumpPrefixOptions(state.selectedPumpPrefix || getFiscalYearPrefix());
+    }
+  };
+  $('pumpPrefixSelect').addEventListener('change', () => {
+    const val = $('pumpPrefixSelect').value;
+    if (val === '__enter_alt__') {
+      $('altPrefixInput').value = '';
+      $('altPrefixError').classList.add('hidden');
+      $('altPrefixModal').classList.remove('hidden');
+      setTimeout(() => $('altPrefixInput').focus(), 80);
+    } else {
+      state.selectedPumpPrefix = val;
+    }
+  });
+  $('altPrefixCloseBtn').onclick = () => closeAltPrefixModal(true);
+  $('altPrefixCancelBtn').onclick = () => closeAltPrefixModal(true);
+  $('altPrefixModal').addEventListener('click', (e) => {
+    if (e.target === $('altPrefixModal')) closeAltPrefixModal(true);
+  });
+  $('altPrefixForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const val = $('altPrefixInput').value.trim();
+    if (!/^\d{4}$/.test(val)) {
+      $('altPrefixError').textContent = 'Enter a 4-digit year prefix (e.g. 2526 or 2728).';
+      $('altPrefixError').classList.remove('hidden');
+      return;
+    }
+    const autoPrefix = getFiscalYearPrefix();
+    state.altPumpPrefix = val === autoPrefix ? '' : val;
+    state.selectedPumpPrefix = val;
+    renderPumpPrefixOptions(val);
+    closeAltPrefixModal(false);
+    showToast(`Year prefix set to ${val}`);
+  });
+
   // Pump Number Check (fiscal year prefix + 0-9999)
   $('pumpCheckForm').addEventListener('submit', (e) => {
     e.preventDefault();
-    const check = validatePumpNumber($('pumpInput').value, $('pumpPrefixInput').value);
+    const prefixSel = $('pumpPrefixSelect').value;
+    const prefix = prefixSel === '__enter_alt__' ? state.selectedPumpPrefix : prefixSel;
+    const check = validatePumpNumber($('pumpInput').value, prefix);
     if (!check.ok) {
       showToast(check.error);
       return;
@@ -2116,16 +2202,27 @@ function bindEvents() {
   };
   $('protamineActForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const baseRaw = $('baselineActInput').value.trim();
+    const c = getCurrentCase();
+    if (!c) return;
+    const existingBase = getCaseBaselineActSec(c);
     const postRaw = $('postProtamineActInput').value.trim();
-    const baselineActSec = baseRaw === '' ? null : Number(baseRaw);
     const postProtamineActSec = postRaw === '' ? null : Number(postRaw);
-    if (baselineActSec !== null && (!Number.isFinite(baselineActSec) || baselineActSec < 1 || baselineActSec > 3000)) {
-      showToast('Enter a valid baseline ACT (1–3000 s).');
-      return;
-    }
     if (postProtamineActSec !== null && (!Number.isFinite(postProtamineActSec) || postProtamineActSec < 1 || postProtamineActSec > 3000)) {
       showToast('Enter a valid post-protamine ACT (1–3000 s).');
+      return;
+    }
+    if (existingBase !== null) {
+      await patchCurrentCase({
+        postProtamineActSec: postProtamineActSec !== null ? Math.round(postProtamineActSec) : null,
+        postProtamineActAt: postProtamineActSec !== null ? new Date().toISOString() : null,
+      });
+      showToast('Post-protamine ACT saved');
+      return;
+    }
+    const baseRaw = $('baselineActInput').value.trim();
+    const baselineActSec = baseRaw === '' ? null : Number(baseRaw);
+    if (baselineActSec !== null && (!Number.isFinite(baselineActSec) || baselineActSec < 1 || baselineActSec > 3000)) {
+      showToast('Enter a valid baseline ACT (1–3000 s).');
       return;
     }
     await patchCurrentCase({

@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="PRODOSE CPB" />
   <meta name="theme-color" content="#0b7a75" />
@@ -138,17 +139,12 @@
               <label for="pumpInput">Pump Number (Year Prefix + 0–9999)</label>
               <div class="pump-two-part-row">
                 <div class="pump-compound-input">
-                  <input
-                    id="pumpPrefixInput"
-                    class="pump-prefix-input mono"
-                    type="text"
-                    maxlength="4"
-                    inputmode="numeric"
-                    pattern="\d{4}"
+                  <select
+                    id="pumpPrefixSelect"
+                    class="pump-prefix-select mono"
                     aria-label="Financial year prefix"
-                    title="Auto-filled Apr–Mar financial year prefix (e.g. 2627)"
-                    required
-                  />
+                    title="Auto-filled by current date; choose Enter alternative to change"
+                  ></select>
                   <span class="pump-dash mono" aria-hidden="true">-</span>
                   <input
                     id="pumpInput"
@@ -166,7 +162,7 @@
                 </div>
                 <button id="pumpCheckBtn" class="btn btn-primary" type="submit">Continue</button>
               </div>
-              <p class="field-hint">Prefix auto-fills by Apr–Mar financial year (<span class="mono">2627</span> for Apr 2026–Mar 2027, <span class="mono">2728</span> for Apr 2027–Mar 2028). Example: <span class="mono">Pump #2627-42 · 2026-12-28 08:15</span>.</p>
+              <p class="field-hint">Year prefix auto-fills from today's date (Apr–Mar: <span class="mono">2627</span>, <span class="mono">2728</span>). Tap the prefix and select <strong>Enter alternative…</strong> to override.</p>
             </div>
           </form>
 
@@ -451,16 +447,23 @@
         </div>
 
         <form id="protamineActForm" class="protamine-act-form">
-          <div class="field">
+          <div class="field" id="baselineActField">
             <label for="baselineActInput">Pre-Heparin Baseline ACT (s)</label>
             <input id="baselineActInput" type="number" min="1" max="3000" step="1" inputmode="numeric" placeholder="e.g. 125" />
+          </div>
+          <div class="field hidden" id="baselineActAutoWrap">
+            <span class="mini-label">Pre-Heparin Baseline ACT</span>
+            <div class="baseline-act-auto-box">
+              <strong id="baselineActAutoVal" class="mono">-- s</strong>
+              <span class="chip">Auto-fetched</span>
+            </div>
           </div>
           <div class="field">
             <label for="postProtamineActInput">Post-Protamine ACT (s)</label>
             <input id="postProtamineActInput" type="number" min="1" max="3000" step="1" inputmode="numeric" placeholder="e.g. 130" />
           </div>
           <div class="field field-submit">
-            <button id="savePostProtamineActBtn" class="btn btn-cobalt" type="submit">Save ACT Values</button>
+            <button id="savePostProtamineActBtn" class="btn btn-cobalt" type="submit">Save Post-Protamine ACT</button>
           </div>
         </form>
 
@@ -696,6 +699,28 @@
         <div class="modal-actions">
           <button id="addUrlCancelBtn" class="btn btn-secondary btn-sm" type="button">Cancel</button>
           <button id="addUrlSaveBtn" class="btn btn-primary btn-sm" type="submit">Add URL</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Enter Alternative Pump Year Prefix Modal -->
+  <div id="altPrefixModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="altPrefixModalTitle">
+    <div class="modal-card">
+      <div class="card-header">
+        <h2 id="altPrefixModalTitle">Enter Alternative Year Prefix</h2>
+        <button id="altPrefixCloseBtn" class="btn btn-ghost btn-sm" type="button" aria-label="Close">&times;</button>
+      </div>
+      <form id="altPrefixForm" class="stack-md">
+        <div class="field">
+          <label for="altPrefixInput">4-Digit Year Prefix</label>
+          <input id="altPrefixInput" class="mono" type="text" maxlength="4" inputmode="numeric" placeholder="e.g. 2526 or 2728" required />
+          <span class="field-hint">Enter a 4-digit financial-year prefix (e.g. <span class="mono">2627</span> for Apr 2026–Mar 2027).</span>
+        </div>
+        <div id="altPrefixError" class="warning-banner hidden" role="alert"></div>
+        <div class="modal-actions">
+          <button id="altPrefixCancelBtn" class="btn btn-secondary btn-sm" type="button">Cancel</button>
+          <button id="altPrefixSaveBtn" class="btn btn-primary btn-sm" type="submit">Apply Prefix</button>
         </div>
       </form>
     </div>
