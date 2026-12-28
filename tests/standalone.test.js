@@ -178,3 +178,28 @@ test('standalone HTML includes iPhone and mobile UX optimizations', () => {
     assert.ok(html.includes(token), `Expected mobile UX token missing: ${token}`);
   }
 });
+
+test('number inputs allow round heparin doses and arbitrary decimal height/weight', () => {
+  const files = [WORKSPACE_HTML, path.join(APP_DIR, 'public', 'index.html')];
+  for (const filePath of files) {
+    const html = fs.readFileSync(filePath, 'utf8');
+    const doseTag = html.match(/<input[^>]*id="doseIuInput"[^>]*>/);
+    assert.ok(doseTag, `Missing #doseIuInput in ${path.basename(filePath)}`);
+    const minVal = Number(doseTag[0].match(/min="([^"]+)"/)?.[1]);
+    const stepVal = Number(doseTag[0].match(/step="([^"]+)"/)?.[1]);
+    assert.equal(minVal, 1, `#doseIuInput min must be 1 in ${path.basename(filePath)}`);
+    assert.equal(stepVal, 1, `#doseIuInput step must be 1 in ${path.basename(filePath)}`);
+    for (const dose of [2500, 5000, 10000, 25000]) {
+      assert.equal(
+        (dose - minVal) % stepVal,
+        0,
+        `Dose ${dose} must satisfy HTML5 min+k*step validation`
+      );
+    }
+
+    const heightTag = html.match(/<input[^>]*id="heightInput"[^>]*>/);
+    const weightTag = html.match(/<input[^>]*id="weightInput"[^>]*>/);
+    assert.ok(heightTag && heightTag[0].includes('step="any"'), '#heightInput must use step="any"');
+    assert.ok(weightTag && weightTag[0].includes('step="any"'), '#weightInput must use step="any"');
+  }
+});
