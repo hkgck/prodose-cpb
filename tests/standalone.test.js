@@ -431,3 +431,68 @@ test('sync URL/passcode dropdowns, Code.gs shift cipher, 2-part pump, ACT 3-min 
   const text = new TextDecoder('ascii').decode(bytes);
   assert.ok(text.startsWith('%PDF-1.4\n') && text.trimEnd().endsWith('%%EOF'));
 });
+
+test('frozen light-red protamine hero boxes and Viewing/Edit mode switch are wired consistently', () => {
+  const htmlFiles = [WORKSPACE_HTML, path.join(APP_DIR, 'public', 'index.html')];
+  const requiredIds = [
+    'id="uiModeSwitch"',
+    'id="uiModeViewBtn"',
+    'id="uiModeEditBtn"',
+    'id="caseUiModeBadge"',
+    'id="viewPreActCard"',
+    'id="viewPreActVal"',
+    'id="heroHeparinCard"',
+    'id="heroProtamineCard"',
+    'id="heroProtamineSubPrefix"',
+    'id="viewProtamineBar"',
+    'id="viewStartProtamineBtn"',
+    'id="viewResetProtamineBtn"',
+    'id="viewProtamineNote"',
+    'id="patientParamsCard"',
+    'id="decayChartCard"',
+  ];
+
+  for (const filePath of htmlFiles) {
+    const html = fs.readFileSync(filePath, 'utf8');
+    const name = path.basename(filePath);
+    for (const idAttr of requiredIds) {
+      assert.ok(html.includes(idAttr), `Missing ${idAttr} in ${name}`);
+    }
+    const switchUserIdx = html.indexOf('id="switchUserBtn"');
+    const modeSwitchIdx = html.indexOf('id="uiModeSwitch"');
+    assert.ok(switchUserIdx !== -1 && modeSwitchIdx > switchUserIdx, `#uiModeSwitch must be rightmost in .topbar-right in ${name}`);
+  }
+
+  const standaloneCss = readStandalone().match(/<style>([\s\S]*?)<\/style>/)[1];
+  const publicCss = fs.readFileSync(path.join(APP_DIR, 'public', 'styles.css'), 'utf8');
+  for (const [label, css] of [['standalone', standaloneCss], ['public/styles.css', publicCss]]) {
+    const rootBlock = css.match(/:root\s*\{([\s\S]*?)\}/)[1];
+    for (const tok of ['--red-dark', '--bg-edit', '--bg-view', '--view-border', '--edit-border']) {
+      assert.ok(rootBlock.includes(`${tok}:`), `Missing ${tok} in :root of ${label}`);
+    }
+    for (const ruleTok of [
+      '.hero-frozen',
+      '.sticky-frozen',
+      'body.in-case-view.mode-view',
+      'body.in-case-view.mode-edit',
+      '.mode-switch-pill',
+      '.btn-protamine-frozen',
+    ]) {
+      assert.ok(css.includes(ruleTok), `Missing ${ruleTok} rule in ${label}`);
+    }
+  }
+
+  const standaloneScript = extractMainScript(readStandalone());
+  const publicScript = fs.readFileSync(path.join(APP_DIR, 'public', 'app.js'), 'utf8');
+  for (const [label, script] of [['standalone', standaloneScript], ['public/app.js', publicScript]]) {
+    for (const sym of [
+      'UI_MODE_KEY',
+      'setUiMode',
+      'handleStartProtamine',
+      'handleResetProtamine',
+    ]) {
+      assert.ok(script.includes(sym), `Missing ${sym} in ${label}`);
+    }
+  }
+});
+

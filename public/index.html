@@ -47,6 +47,10 @@
         <button id="switchUserBtn" class="user-btn hidden" type="button" title="Switch clinician user or role">
           <span id="userLabel"></span>
         </button>
+        <div id="uiModeSwitch" class="mode-switch-pill hidden" role="group" aria-label="Switch between Viewing Mode and Edit Mode">
+          <button id="uiModeViewBtn" class="mode-switch-btn" type="button" aria-pressed="false">View<span class="hide-xs"> Mode</span></button>
+          <button id="uiModeEditBtn" class="mode-switch-btn" type="button" aria-pressed="true">Edit<span class="hide-xs"> Mode</span></button>
+        </div>
       </div>
     </div>
   </header>
@@ -211,8 +215,9 @@
             <span id="caseRemarkBadge" class="remark-badge mono"></span>
             <span id="caseStatusBadge" class="status-badge status-active">Active</span>
             <span id="caseModeBadge" class="chip">Real-Time</span>
+            <span id="caseUiModeBadge" class="chip ui-mode-badge ui-mode-edit">Edit Mode</span>
           </div>
-          <div class="case-meta">
+          <div class="case-meta edit-only">
             <span>Started: <strong id="caseStartMeta" class="mono"></strong></span>
             <span>&middot;</span>
             <span>Elapsed: <strong id="caseElapsedMeta" class="mono"></strong></span>
@@ -221,7 +226,7 @@
           </div>
         </div>
         <div class="case-header-actions">
-          <div class="segmented" role="group" aria-label="Time calculation mode">
+          <div class="segmented edit-only" role="group" aria-label="Time calculation mode">
             <button id="modeRealtimeBtn" class="seg-btn" type="button">Real-Time</button>
             <button id="modeManualBtn" class="seg-btn" type="button">Artificial Time</button>
           </div>
@@ -233,9 +238,9 @@
             <span>Alerts</span>
             <span id="caseAlertCountBadge" class="alert-count-badge hidden">0</span>
           </button>
-          <button id="caseSummaryBtn" class="btn btn-secondary btn-sm" type="button" aria-label="Case summary and export">Summary</button>
-          <button id="toggleStatusBtn" class="btn btn-secondary btn-sm" type="button">End Case</button>
-          <button id="deleteCaseBtn" class="btn btn-danger-outline btn-sm" type="button" title="Delete case">Delete</button>
+          <button id="caseSummaryBtn" class="btn btn-secondary btn-sm edit-only" type="button" aria-label="Case summary and export">Summary</button>
+          <button id="toggleStatusBtn" class="btn btn-secondary btn-sm edit-only" type="button">End Case</button>
+          <button id="deleteCaseBtn" class="btn btn-danger-outline btn-sm edit-only" type="button" title="Delete case">Delete</button>
         </div>
       </div>
 
@@ -266,18 +271,27 @@
       <!-- Future Doses Warning -->
       <div id="futureDoseBanner" class="warning-banner hidden" role="alert"></div>
 
+      <!-- Viewing Mode: Pre-Heparin ACT Summary -->
+      <div id="viewPreActCard" class="card view-only view-pre-act-card">
+        <div class="view-pre-act-meta">
+          <span class="view-pre-act-label">Pre-Heparin ACT</span>
+          <span class="muted small">Baseline before initial heparin loading</span>
+        </div>
+        <strong id="viewPreActVal" class="mono view-pre-act-val">Not recorded</strong>
+      </div>
+
       <!-- Hero Readout Panel -->
       <div class="hero-panel">
-        <div class="hero-card hero-heparin">
+        <div class="hero-card hero-heparin" id="heroHeparinCard">
           <div class="hero-label">Estimated Heparin in Body</div>
           <div class="hero-value mono"><span id="heroHeparinVal">0</span> <span class="hero-unit">IU</span></div>
           <div class="hero-sub" id="heroHeparinSub">Awaiting heparin doses</div>
         </div>
 
-        <div class="hero-card hero-protamine">
+        <div class="hero-card hero-protamine" id="heroProtamineCard">
           <div class="hero-label">Protamine Required (1:1 Ratio)</div>
           <div class="hero-value mono"><span id="heroProtamineVal">0.0</span> <span class="hero-unit">mg</span></div>
-          <div class="hero-sub" id="heroProtamineSub">1 mg per 100 IU remaining &middot; Rounded up 10 mg: <strong id="heroProtamineRounded" class="mono">0 mg</strong></div>
+          <div class="hero-sub" id="heroProtamineSub"><span id="heroProtamineSubPrefix">1 mg per 100 IU remaining</span> &middot; Rounded up 10 mg: <strong id="heroProtamineRounded" class="mono">0 mg</strong></div>
         </div>
 
         <div class="hero-metrics card">
@@ -300,9 +314,18 @@
         </div>
       </div>
 
+      <!-- Viewing Mode: Synchronised Start Protamine Control -->
+      <div id="viewProtamineBar" class="card view-only view-protamine-bar">
+        <div class="view-protamine-actions">
+          <button id="viewStartProtamineBtn" class="btn btn-cobalt" type="button">Start Protamine</button>
+          <button id="viewResetProtamineBtn" class="btn btn-ghost btn-sm hidden" type="button">Reset</button>
+        </div>
+        <span id="viewProtamineNote" class="small muted mono">Tap when protamine infusion starts to freeze &amp; sync across devices</span>
+      </div>
+
       <div class="detail-grid">
         <!-- Patient Parameters -->
-        <div class="card">
+        <div class="card" id="patientParamsCard">
           <div class="card-header">
             <h2>Patient Parameters</h2>
             <span id="weightCapBadge" class="chip hidden">TBW &lt; IBW used</span>
@@ -350,7 +373,7 @@
         </div>
 
         <!-- Decay Curve Chart -->
-        <div class="card">
+        <div class="card" id="decayChartCard">
           <div class="card-header">
             <h2>Heparin Decay Curve</h2>
             <span class="muted small mono" id="chartSubtitle">C(t) in IU</span>

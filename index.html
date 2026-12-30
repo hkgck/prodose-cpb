@@ -37,8 +37,14 @@
   --orange-border: #fdba74;
   --orange-muted: #7c2d12;
   --red: #b91c1c;
+  --red-dark: #991b1b;
   --red-soft: #fdecec;
+  --red-soft-strong: #fad7d7;
   --red-border: #f1c4c4;
+  --bg-edit: #f7f4ec;
+  --bg-view: #e2ecf8;
+  --view-border: #b8d0ec;
+  --edit-border: #dfd6c3;
   --green: #15803d;
   --green-soft: #e9f7ef;
   --shadow-sm: 0 1px 2px rgba(15, 35, 51, 0.05);
@@ -2540,6 +2546,290 @@ input[type="number"].pump-seq-input {
   resize: vertical;
 }
 
+/* Edit Mode vs Viewing Mode Backgrounds & Topbar Theme */
+body.in-case-view.mode-edit {
+  background: var(--bg-edit);
+}
+
+body.in-case-view.mode-edit .topbar {
+  background: rgba(255, 252, 246, 0.95);
+  border-bottom: 2px solid var(--teal);
+}
+
+body.in-case-view.mode-view {
+  background: var(--bg-view);
+}
+
+body.in-case-view.mode-view .topbar {
+  background: rgba(226, 236, 248, 0.95);
+  border-bottom: 2px solid var(--cobalt);
+}
+
+body.in-case-view.mode-view .card {
+  border-color: var(--view-border);
+}
+
+/* Top-Right Mode Switch Pill */
+.mode-switch-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border-strong);
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.mode-switch-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.mode-switch-btn:hover {
+  color: var(--ink);
+}
+
+.mode-switch-btn.active-view {
+  background: var(--cobalt);
+  color: #ffffff;
+}
+
+.mode-switch-btn.active-edit {
+  background: var(--teal);
+  color: #ffffff;
+}
+
+.ui-mode-badge.ui-mode-view {
+  background: var(--cobalt-soft);
+  color: var(--cobalt-dark);
+  border: 1px solid var(--view-border);
+}
+
+.ui-mode-badge.ui-mode-edit {
+  background: var(--teal-soft);
+  color: var(--teal-dark);
+  border: 1px solid var(--edit-border);
+}
+
+/* Frozen Light-Red Hero Boxes & Mobile Sticky Bar */
+.hero-card.hero-heparin.hero-frozen,
+.hero-card.hero-protamine.hero-frozen {
+  background: var(--red-soft);
+  border-color: var(--red-border);
+  box-shadow: inset 4px 0 0 0 var(--red), var(--shadow-sm);
+}
+
+.hero-card.hero-frozen .hero-label {
+  color: var(--red-dark);
+}
+
+.hero-card.hero-frozen .hero-value {
+  color: var(--red);
+}
+
+.hero-card.hero-frozen .hero-sub,
+.hero-card.hero-frozen .hero-sub strong {
+  color: var(--red-dark);
+  font-weight: 600;
+}
+
+.mobile-sticky-bar.sticky-frozen {
+  background: rgba(253, 236, 236, 0.96);
+  border-top-color: var(--red-border);
+}
+
+.mobile-sticky-bar.sticky-frozen .mobile-sticky-label,
+.mobile-sticky-bar.sticky-frozen .mobile-sticky-round {
+  color: var(--red-dark);
+}
+
+.mobile-sticky-bar.sticky-frozen #mobileHeroHeparin,
+.mobile-sticky-bar.sticky-frozen #mobileHeroProtamine {
+  color: var(--red);
+}
+
+/* Viewing Mode Simplified Layout */
+.view-only {
+  display: none;
+}
+
+.view-pre-act-card {
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  box-shadow: inset 4px 0 0 0 var(--cobalt), var(--shadow-sm);
+}
+
+.view-pre-act-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.view-pre-act-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cobalt-dark);
+}
+
+.view-pre-act-val {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--cobalt-dark);
+  white-space: nowrap;
+}
+
+.view-pre-act-val.muted {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.view-protamine-bar {
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+}
+
+.view-protamine-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-protamine-frozen {
+  background: var(--red-soft);
+  border-color: var(--red-border);
+  color: var(--red-dark);
+  font-weight: 700;
+}
+
+.btn-protamine-frozen:disabled {
+  opacity: 1;
+  cursor: default;
+  background: var(--red-soft-strong);
+  border-color: var(--red-border);
+  color: var(--red-dark);
+}
+
+body.in-case-view.mode-view .view-only {
+  display: flex;
+}
+
+body.in-case-view.mode-view .edit-only,
+body.in-case-view.mode-view .hero-metrics,
+body.in-case-view.mode-view #patientParamsCard,
+body.in-case-view.mode-view #doseSectionCard,
+body.in-case-view.mode-view #protamineSectionCard,
+body.in-case-view.mode-view #eventsSectionCard,
+body.in-case-view.mode-view .trace-details,
+body.in-case-view.mode-view #realtimeStrip,
+body.in-case-view.mode-view #manualStrip {
+  display: none !important;
+}
+
+body.in-case-view.mode-view .hero-panel {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+body.in-case-view.mode-view .detail-grid {
+  grid-template-columns: 1fr;
+}
+
+@media (max-width: 640px) {
+  .in-case-view #sheetSyncBtn,
+  .in-case-view #switchUserBtn {
+    display: none !important;
+  }
+
+  .mode-switch-btn {
+    padding: 6px 10px;
+    min-height: 34px;
+    font-size: 12px;
+  }
+
+  body.in-case-view.mode-view .mobile-sticky-bar {
+    display: none !important;
+  }
+
+  body.in-case-view.mode-view .container {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+
+  body.in-case-view.mode-view .toast {
+    bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+
+  body.in-case-view.mode-view .case-header {
+    padding: 10px 12px;
+    gap: 8px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  body.in-case-view.mode-view .case-header-actions {
+    width: auto;
+    flex-shrink: 0;
+  }
+
+  .view-pre-act-card {
+    padding: 12px 14px;
+  }
+
+  .view-pre-act-val {
+    font-size: 24px;
+  }
+
+  .view-protamine-bar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px 14px;
+    gap: 8px;
+  }
+
+  .view-protamine-actions {
+    width: 100%;
+    display: flex;
+    gap: 8px;
+  }
+
+  .view-protamine-actions #viewStartProtamineBtn {
+    flex: 1 1 auto;
+    min-height: 48px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  body.in-case-view.mode-view .chart-box {
+    min-height: 185px;
+  }
+}
+
+@media (max-width: 350px) {
+  .hero-panel,
+  body.in-case-view.mode-view .hero-panel {
+    grid-template-columns: 1fr;
+  }
+}
+
   </style>
 </head>
 <body>
@@ -2575,6 +2865,10 @@ input[type="number"].pump-seq-input {
         <button id="switchUserBtn" class="user-btn hidden" type="button" title="Switch clinician user or role">
           <span id="userLabel"></span>
         </button>
+        <div id="uiModeSwitch" class="mode-switch-pill hidden" role="group" aria-label="Switch between Viewing Mode and Edit Mode">
+          <button id="uiModeViewBtn" class="mode-switch-btn" type="button" aria-pressed="false">View<span class="hide-xs"> Mode</span></button>
+          <button id="uiModeEditBtn" class="mode-switch-btn" type="button" aria-pressed="true">Edit<span class="hide-xs"> Mode</span></button>
+        </div>
       </div>
     </div>
   </header>
@@ -2739,8 +3033,9 @@ input[type="number"].pump-seq-input {
             <span id="caseRemarkBadge" class="remark-badge mono"></span>
             <span id="caseStatusBadge" class="status-badge status-active">Active</span>
             <span id="caseModeBadge" class="chip">Real-Time</span>
+            <span id="caseUiModeBadge" class="chip ui-mode-badge ui-mode-edit">Edit Mode</span>
           </div>
-          <div class="case-meta">
+          <div class="case-meta edit-only">
             <span>Started: <strong id="caseStartMeta" class="mono"></strong></span>
             <span>&middot;</span>
             <span>Elapsed: <strong id="caseElapsedMeta" class="mono"></strong></span>
@@ -2749,7 +3044,7 @@ input[type="number"].pump-seq-input {
           </div>
         </div>
         <div class="case-header-actions">
-          <div class="segmented" role="group" aria-label="Time calculation mode">
+          <div class="segmented edit-only" role="group" aria-label="Time calculation mode">
             <button id="modeRealtimeBtn" class="seg-btn" type="button">Real-Time</button>
             <button id="modeManualBtn" class="seg-btn" type="button">Artificial Time</button>
           </div>
@@ -2761,9 +3056,9 @@ input[type="number"].pump-seq-input {
             <span>Alerts</span>
             <span id="caseAlertCountBadge" class="alert-count-badge hidden">0</span>
           </button>
-          <button id="caseSummaryBtn" class="btn btn-secondary btn-sm" type="button" aria-label="Case summary and export">Summary</button>
-          <button id="toggleStatusBtn" class="btn btn-secondary btn-sm" type="button">End Case</button>
-          <button id="deleteCaseBtn" class="btn btn-danger-outline btn-sm" type="button" title="Delete case">Delete</button>
+          <button id="caseSummaryBtn" class="btn btn-secondary btn-sm edit-only" type="button" aria-label="Case summary and export">Summary</button>
+          <button id="toggleStatusBtn" class="btn btn-secondary btn-sm edit-only" type="button">End Case</button>
+          <button id="deleteCaseBtn" class="btn btn-danger-outline btn-sm edit-only" type="button" title="Delete case">Delete</button>
         </div>
       </div>
 
@@ -2794,18 +3089,27 @@ input[type="number"].pump-seq-input {
       <!-- Future Doses Warning -->
       <div id="futureDoseBanner" class="warning-banner hidden" role="alert"></div>
 
+      <!-- Viewing Mode: Pre-Heparin ACT Summary -->
+      <div id="viewPreActCard" class="card view-only view-pre-act-card">
+        <div class="view-pre-act-meta">
+          <span class="view-pre-act-label">Pre-Heparin ACT</span>
+          <span class="muted small">Baseline before initial heparin loading</span>
+        </div>
+        <strong id="viewPreActVal" class="mono view-pre-act-val">Not recorded</strong>
+      </div>
+
       <!-- Hero Readout Panel -->
       <div class="hero-panel">
-        <div class="hero-card hero-heparin">
+        <div class="hero-card hero-heparin" id="heroHeparinCard">
           <div class="hero-label">Estimated Heparin in Body</div>
           <div class="hero-value mono"><span id="heroHeparinVal">0</span> <span class="hero-unit">IU</span></div>
           <div class="hero-sub" id="heroHeparinSub">Awaiting heparin doses</div>
         </div>
 
-        <div class="hero-card hero-protamine">
+        <div class="hero-card hero-protamine" id="heroProtamineCard">
           <div class="hero-label">Protamine Required (1:1 Ratio)</div>
           <div class="hero-value mono"><span id="heroProtamineVal">0.0</span> <span class="hero-unit">mg</span></div>
-          <div class="hero-sub" id="heroProtamineSub">1 mg per 100 IU remaining &middot; Rounded up 10 mg: <strong id="heroProtamineRounded" class="mono">0 mg</strong></div>
+          <div class="hero-sub" id="heroProtamineSub"><span id="heroProtamineSubPrefix">1 mg per 100 IU remaining</span> &middot; Rounded up 10 mg: <strong id="heroProtamineRounded" class="mono">0 mg</strong></div>
         </div>
 
         <div class="hero-metrics card">
@@ -2828,9 +3132,18 @@ input[type="number"].pump-seq-input {
         </div>
       </div>
 
+      <!-- Viewing Mode: Synchronised Start Protamine Control -->
+      <div id="viewProtamineBar" class="card view-only view-protamine-bar">
+        <div class="view-protamine-actions">
+          <button id="viewStartProtamineBtn" class="btn btn-cobalt" type="button">Start Protamine</button>
+          <button id="viewResetProtamineBtn" class="btn btn-ghost btn-sm hidden" type="button">Reset</button>
+        </div>
+        <span id="viewProtamineNote" class="small muted mono">Tap when protamine infusion starts to freeze &amp; sync across devices</span>
+      </div>
+
       <div class="detail-grid">
         <!-- Patient Parameters -->
-        <div class="card">
+        <div class="card" id="patientParamsCard">
           <div class="card-header">
             <h2>Patient Parameters</h2>
             <span id="weightCapBadge" class="chip hidden">TBW &lt; IBW used</span>
@@ -2878,7 +3191,7 @@ input[type="number"].pump-seq-input {
         </div>
 
         <!-- Decay Curve Chart -->
-        <div class="card">
+        <div class="card" id="decayChartCard">
           <div class="card-header">
             <h2>Heparin Decay Curve</h2>
             <span class="muted small mono" id="chartSubtitle">C(t) in IU</span>
@@ -4742,6 +5055,7 @@ function doPost(e) {
       const CASES_KEY = 'prodose_standalone_cases_v1';
       const LOGIN_KEY = 'prodose_standalone_login_v1';
       const ACK_ALERTS_KEY = 'prodose_ack_alerts_v1';
+      const UI_MODE_KEY = 'prodose_ui_mode_v1';
 
       function computeAccessToken(secret) {
         let h = 2166136261;
@@ -5098,6 +5412,18 @@ function doPost(e) {
         }
       }
 
+      const savedInitialUser = loadSavedUser();
+
+      function loadSavedUiMode(user) {
+        try {
+          const saved = localStorage.getItem(UI_MODE_KEY);
+          if (saved === 'view' || saved === 'edit') return saved;
+        } catch {
+          // ignore storage failures
+        }
+        return user && user.role === 'Anaesthetist' ? 'view' : 'edit';
+      }
+
       const state = {
         cases: loadSavedCases(),
         activeTab: 'active',
@@ -5114,10 +5440,26 @@ function doPost(e) {
         pendingMatches: [],
         syncConfig: loadSyncConfig(),
         selectedLoginRole: '',
-        user: loadSavedUser(),
+        user: savedInitialUser,
+        uiMode: loadSavedUiMode(savedInitialUser),
         isReloading: false,
         lastSyncError: '',
       };
+
+      function setUiMode(mode, { persist = true, rerender = true } = {}) {
+        const next = mode === 'view' ? 'view' : 'edit';
+        state.uiMode = next;
+        if (persist) {
+          try {
+            localStorage.setItem(UI_MODE_KEY, next);
+          } catch {
+            // ignore storage failures
+          }
+        }
+        if (rerender) {
+          render();
+        }
+      }
 
       let autoRefreshTimer = null;
       let paramSaveTimer = null;
@@ -5544,11 +5886,23 @@ function doPost(e) {
       // --- Renderers ---
       function renderHeaderControls() {
         const loggedIn = Boolean(state.user);
+        const inCase = loggedIn && Boolean(state.currentCaseId);
         $('reloadBtn').classList.toggle('hidden', !loggedIn);
         $('sheetSyncBtn').classList.toggle('hidden', !loggedIn);
         $('switchUserBtn').classList.toggle('hidden', !loggedIn);
-        $('backBtn').classList.toggle('hidden', !loggedIn || !state.currentCaseId);
-        document.body.classList.toggle('in-case-view', loggedIn && Boolean(state.currentCaseId));
+        $('backBtn').classList.toggle('hidden', !inCase);
+        $('uiModeSwitch').classList.toggle('hidden', !inCase);
+        $('uiModeViewBtn').classList.toggle('active-view', state.uiMode === 'view');
+        $('uiModeViewBtn').setAttribute('aria-pressed', String(state.uiMode === 'view'));
+        $('uiModeEditBtn').classList.toggle('active-edit', state.uiMode === 'edit');
+        $('uiModeEditBtn').setAttribute('aria-pressed', String(state.uiMode === 'edit'));
+        document.body.classList.toggle('in-case-view', inCase);
+        document.body.classList.toggle('mode-view', inCase && state.uiMode === 'view');
+        document.body.classList.toggle('mode-edit', inCase && state.uiMode === 'edit');
+        const themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeMeta) {
+          themeMeta.setAttribute('content', inCase && state.uiMode === 'view' ? '#1d5fa7' : '#0b7a75');
+        }
         if (loggedIn) {
           $('userLabel').textContent = `${state.user.name} · ${state.user.role} (Switch)`;
         }
@@ -5821,7 +6175,7 @@ function doPost(e) {
         }
       }
 
-      function renderDecayChart(caseObj, evalMs) {
+      function renderDecayChart(caseObj, evalMs, isFrozen = false) {
         const container = $('decayChartContainer');
         const points = buildDecayCurvePoints({
           sex: caseObj.sex,
@@ -5835,7 +6189,7 @@ function doPost(e) {
         if (points.length === 0) {
           container.innerHTML =
             '<div class="empty-state" style="width:100%"><p style="margin:0">Add an initial heparin dose to visualize the decay curve.</p></div>';
-          $('chartSubtitle').textContent = 'C(t) in IU';
+          $('chartSubtitle').textContent = isFrozen ? `Frozen at ${formatClock(evalMs)}` : 'C(t) in IU';
           return;
         }
 
@@ -5892,7 +6246,10 @@ function doPost(e) {
 
         const ex = xScale(evalPt.tMs);
         const ey = yScale(evalPt.heparinIu);
-        $('chartSubtitle').textContent = `${Math.round((maxT - minT) / 60000)} min window`;
+        const windowMin = Math.round((maxT - minT) / 60000);
+        $('chartSubtitle').textContent = isFrozen
+          ? `Frozen at ${formatClock(evalMs)} · ${windowMin} min window`
+          : `${windowMin} min window`;
 
         container.innerHTML = `
           <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Heparin decay curve over time">
@@ -5906,7 +6263,7 @@ function doPost(e) {
             <path d="${areaPath}" fill="url(#decayArea)" />
             <path d="${linePath}" fill="none" stroke="#0b7a75" stroke-width="2.5" stroke-linejoin="round" />
             ${bolusDots}
-            <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="5.5" fill="#1d5fa7" stroke="#ffffff" stroke-width="2" />
+            <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="5.5" fill="${isFrozen ? '#b91c1c' : '#1d5fa7'}" stroke="#ffffff" stroke-width="2" />
           </svg>
         `;
       }
@@ -6325,6 +6682,7 @@ function doPost(e) {
 
         if (
           isDue &&
+          state.uiMode === 'edit' &&
           caseObj.timeMode === 'realtime' &&
           !state.dismissedActPromptDoseIds.has(pending.id) &&
           $('actPromptModal').classList.contains('hidden')
@@ -6580,21 +6938,77 @@ function doPost(e) {
           evalTimeMs: evalMs,
         });
 
+        const protStartMs = caseObj.protamineStartedAt ? Date.parse(caseObj.protamineStartedAt) : NaN;
+        const isProtFrozen = Number.isFinite(protStartMs);
+        let displayHeparinIu = calc.residualHeparinIu;
+        let displayProtamineMg = calc.protamineMg;
+        let displayRounded10Mg = calc.protamineRounded10Mg;
+        if (isProtFrozen) {
+          const hasSnap =
+            Number.isFinite(Number(caseObj.protamineSnapshotHeparinIu)) &&
+            Number.isFinite(Number(caseObj.protamineSnapshotMg));
+          if (hasSnap) {
+            displayHeparinIu = Number(caseObj.protamineSnapshotHeparinIu);
+            displayProtamineMg = Number(caseObj.protamineSnapshotMg);
+            displayRounded10Mg = Number.isFinite(Number(caseObj.protamineSnapshotRounded10Mg))
+              ? Number(caseObj.protamineSnapshotRounded10Mg)
+              : Math.ceil(displayProtamineMg / 10) * 10;
+          } else {
+            const frozenCalc = calculateProdose({
+              sex: caseObj.sex,
+              heightCm: caseObj.heightCm,
+              tbwKg: caseObj.tbwKg,
+              doses: caseObj.doses || [],
+              evalTimeMs: protStartMs,
+            });
+            displayHeparinIu = frozenCalc.residualHeparinIu;
+            displayProtamineMg = frozenCalc.protamineMg;
+            displayRounded10Mg = frozenCalc.protamineRounded10Mg;
+          }
+        }
+
+        $('heroHeparinCard').classList.toggle('hero-frozen', isProtFrozen);
+        $('heroProtamineCard').classList.toggle('hero-frozen', isProtFrozen);
+        $('mobileStickyBar').classList.toggle('sticky-frozen', isProtFrozen);
+
         $('liveClockDisplay').textContent = formatClock(Date.now());
         $('caseElapsedMeta').textContent = formatElapsed(caseObj.caseStartTime, evalMs);
         $('caseStartMeta').textContent = formatShortDateTime(caseObj.caseStartTime);
 
-        $('heroHeparinVal').textContent = formatNum(Math.round(calc.residualHeparinIu));
-        $('heroHeparinSub').textContent =
-          calc.steps.length > 0
+        const protTimeStr = isProtFrozen ? formatClock(protStartMs) : '';
+        $('heroHeparinVal').textContent = formatNum(Math.round(displayHeparinIu));
+        $('heroHeparinSub').textContent = isProtFrozen
+          ? `Frozen · Protamine started at ${protTimeStr}`
+          : calc.steps.length > 0
             ? `At ${formatClock(evalMs)} (${caseObj.timeMode === 'manual' ? 'Manual CPB End' : 'Live Clock'})`
             : 'Add a heparin dose to begin calculating';
 
-        $('heroProtamineVal').textContent = formatNum(calc.protamineMg, 1);
-        $('heroProtamineRounded').textContent = `${formatNum(calc.protamineRounded10Mg)} mg`;
-        $('mobileHeroHeparin').textContent = `${formatNum(Math.round(calc.residualHeparinIu))} IU`;
-        $('mobileHeroProtamine').textContent = `${formatNum(calc.protamineMg, 1)} mg`;
-        $('mobileHeroRounded').textContent = `(${formatNum(calc.protamineRounded10Mg)})`;
+        $('heroProtamineVal').textContent = formatNum(displayProtamineMg, 1);
+        $('heroProtamineSubPrefix').textContent = isProtFrozen
+          ? `Frozen · Protamine started at ${protTimeStr}`
+          : '1 mg per 100 IU remaining';
+        $('heroProtamineRounded').textContent = `${formatNum(displayRounded10Mg)} mg`;
+        $('mobileHeroHeparin').textContent = `${formatNum(Math.round(displayHeparinIu))} IU`;
+        $('mobileHeroProtamine').textContent = `${formatNum(displayProtamineMg, 1)} mg`;
+        $('mobileHeroRounded').textContent = isProtFrozen
+          ? `@ ${protTimeStr}`
+          : `(${formatNum(displayRounded10Mg)})`;
+
+        const baseAct = getCaseBaselineActSec(caseObj);
+        $('viewPreActVal').textContent = baseAct !== null ? `${baseAct} s` : 'Not recorded';
+        $('viewPreActVal').classList.toggle('muted', baseAct === null);
+
+        const viewStartBtn = $('viewStartProtamineBtn');
+        viewStartBtn.disabled = isProtFrozen;
+        viewStartBtn.classList.toggle('btn-protamine-frozen', isProtFrozen);
+        viewStartBtn.classList.toggle('btn-cobalt', !isProtFrozen);
+        viewStartBtn.textContent = isProtFrozen
+          ? `Protamine Started · ${protTimeStr}`
+          : 'Start Protamine';
+        $('viewResetProtamineBtn').classList.toggle('hidden', !isProtFrozen);
+        $('viewProtamineNote').textContent = isProtFrozen
+          ? `Frozen at ${formatShortDateTime(caseObj.protamineStartedAt)} by ${formatAuthor(caseObj.protamineStartedByName, caseObj.protamineStartedByRole)}`
+          : 'Tap when protamine starts to freeze values & sync across devices';
 
         $('statInitialIu').textContent = `${formatNum(Math.round(calc.initialHeparinIu))} IU`;
         $('statTotalIu').textContent = `${formatNum(Math.round(calc.totalHeparinIu))} IU`;
@@ -6620,7 +7034,7 @@ function doPost(e) {
           futureBanner.textContent = '';
         }
 
-        renderDecayChart(caseObj, evalMs);
+        renderDecayChart(caseObj, isProtFrozen ? protStartMs : evalMs, isProtFrozen);
         renderDoseTables(caseObj, calc);
         renderActTimerBanner(caseObj);
         renderProtamineSection(caseObj, calc, evalMs);
@@ -6638,6 +7052,10 @@ function doPost(e) {
         $('lobbyView').classList.add('hidden');
         $('caseView').classList.remove('hidden');
         $('mobileStickyBar').classList.remove('hidden');
+
+        const isView = state.uiMode === 'view';
+        $('caseUiModeBadge').textContent = isView ? 'Viewing Mode' : 'Edit Mode';
+        $('caseUiModeBadge').className = `chip ui-mode-badge ${isView ? 'ui-mode-view' : 'ui-mode-edit'}`;
 
         $('casePumpTitle').textContent = `Pump #${c.pumpNumber}`;
         $('caseRemarkBadge').textContent = getRemark(c);
@@ -7133,6 +7551,7 @@ function doPost(e) {
           }
           $('loginPasswordInput').value = '';
           saveUser({ name, role, accessToken: EXPECTED_ACCESS_TOKEN });
+          setUiMode(role === 'Anaesthetist' ? 'view' : 'edit', { persist: true, rerender: false });
           render();
           if (state.syncConfig.scriptUrl) {
             await reloadData({ silent: true });
@@ -7146,6 +7565,15 @@ function doPost(e) {
           $('loginPasswordInput').value = '';
           saveUser(null);
           render();
+        };
+
+        $('uiModeViewBtn').onclick = () => {
+          setUiMode('view');
+          showToast('Switched to Viewing Mode');
+        };
+        $('uiModeEditBtn').onclick = () => {
+          setUiMode('edit');
+          showToast('Switched to Edit Mode');
         };
 
         $('brandLink').onclick = () => {
@@ -7328,8 +7756,8 @@ function doPost(e) {
           showToast('Exported PDF summary');
         };
 
-        // Start Protamine & ACT Comparison
-        $('startProtamineBtn').onclick = async () => {
+        // Start Protamine & ACT Comparison (shared across Edit Mode & Viewing Mode)
+        async function handleStartProtamine() {
           const c = getCurrentCase();
           if (!c || !state.user) return;
           const evalMs = getEvalTimeMs(c);
@@ -7348,9 +7776,9 @@ function doPost(e) {
             protamineStartedByName: state.user.name,
             protamineStartedByRole: state.user.role,
           });
-          showToast(`Protamine started: ${formatNum(calc.protamineMg, 1)} mg (1:1)`);
-        };
-        $('resetProtamineBtn').onclick = async () => {
+          showToast(`Protamine started at ${formatClock(evalMs)}: ${formatNum(calc.protamineMg, 1)} mg (1:1)`);
+        }
+        async function handleResetProtamine() {
           await patchCurrentCase({
             protamineStartedAt: null,
             protamineSnapshotHeparinIu: null,
@@ -7359,8 +7787,12 @@ function doPost(e) {
             protamineStartedByName: '',
             protamineStartedByRole: '',
           });
-          showToast('Protamine snapshot cleared');
-        };
+          showToast('Protamine snapshot cleared — live calculation resumed');
+        }
+        $('startProtamineBtn').onclick = handleStartProtamine;
+        $('resetProtamineBtn').onclick = handleResetProtamine;
+        $('viewStartProtamineBtn').onclick = handleStartProtamine;
+        $('viewResetProtamineBtn').onclick = handleResetProtamine;
         $('protamineActForm').addEventListener('submit', async (e) => {
           e.preventDefault();
           const c = getCurrentCase();
