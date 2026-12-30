@@ -24,6 +24,7 @@ const DEFAULT_TEAM_PASSCODE = APP_ACCESS_PASSWORD;
 const CUSTOM_URLS_KEY = 'prodose_custom_sync_urls_v1';
 const LOGIN_KEY = 'prodose_local_login_v2';
 const ACK_ALERTS_KEY = 'prodose_ack_alerts_v1';
+const UI_MODE_KEY = 'prodose_ui_mode_v1';
 
 function computeAccessToken(secret) {
   let h = 2166136261;
@@ -36,6 +37,17 @@ function computeAccessToken(secret) {
 }
 
 const EXPECTED_ACCESS_TOKEN = computeAccessToken(APP_ACCESS_PASSWORD);
+const savedInitialUser = loadSavedUser();
+
+function loadSavedUiMode(user) {
+  try {
+    const saved = localStorage.getItem(UI_MODE_KEY);
+    if (saved === 'view' || saved === 'edit') return saved;
+  } catch {
+    // ignore storage failures
+  }
+  return user && user.role === 'Anaesthetist' ? 'view' : 'edit';
+}
 
 const state = {
   cases: [],
@@ -61,10 +73,26 @@ const state = {
     lastError: null,
   },
   selectedLoginRole: '',
-  user: loadSavedUser(),
+  user: savedInitialUser,
+  uiMode: loadSavedUiMode(savedInitialUser),
   isReloading: false,
   lastSyncError: '',
 };
+
+function setUiMode(mode, { persist = true, rerender = true } = {}) {
+  const next = mode === 'view' ? 'view' : 'edit';
+  state.uiMode = next;
+  if (persist) {
+    try {
+      localStorage.setItem(UI_MODE_KEY, next);
+    } catch {
+      // ignore storage failures
+    }
+  }
+  if (rerender) {
+    render();
+  }
+}
 
 let eventSource = null;
 let autoRefreshTimer = null;
@@ -523,11 +551,23 @@ function navigateToCase(caseId) {
 // --- Renderers ---
 function renderHeaderControls() {
   const loggedIn = Boolean(state.user);
+  const inCase = loggedIn && Boolean(state.currentCaseId);
   $('reloadBtn').classList.toggle('hidden', !loggedIn);
   $('sheetSyncBtn').classList.toggle('hidden', !loggedIn);
   $('switchUserBtn').classList.toggle('hidden', !loggedIn);
-  $('backBtn').classList.toggle('hidden', !loggedIn || !state.currentCaseId);
-  document.body.classList.toggle('in-case-view', loggedIn && Boolean(state.currentCaseId));
+  $('backBtn').classList.toggle('hidden', !inCase);
+  $('uiModeSwitch').classList.toggle('hidden', !inCase);
+  $('uiModeViewBtn').classList.toggle('active-view', state.uiMode === 'view');
+  $('uiModeViewBtn').setAttribute('aria-pressed', String(state.uiMode === 'view'));
+  $('uiModeEditBtn').classList.toggle('active-edit', state.uiMode === 'edit');
+  $('uiModeEditBtn').setAttribute('aria-pressed', String(state.uiMode === 'edit'));
+  document.body.classList.toggle('in-case-view', inCase);
+  document.body.classList.toggle('mode-view', inCase && state.uiMode === 'view');
+  document.body.classList.toggle('mode-edit', inCase && state.uiMode === 'edit');
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) {
+    themeMeta.setAttribute('content', inCase && state.uiMode === 'view' ? '#1d5fa7' : '#0b7a75');
+  }
   if (loggedIn) {
     $('userLabel').textContent = `${state.user.name} · ${state.user.role} (Switch)`;
   }
@@ -795,7 +835,7 @@ function syncFormInputsFromCase() {
   }
 }
 
-function renderDecayChart(caseObj, evalMs) {
+function renderDecayChart(caseObj, evalMs, isFrozen = false) {
   const container = $('decayChartContainer');
   const points = buildDecayCurvePoints({
     sex: caseObj.sex,
@@ -809,7 +849,7 @@ function renderDecayChart(caseObj, evalMs) {
   if (points.length === 0) {
     container.innerHTML =
       '<div class="empty-state" style="width:100%"><p style="margin:0">Add an initial heparin dose to visualize the decay curve.</p></div>';
-    $('chartSubtitle').textContent = 'C(t) in IU';
+    $('chartSubtitle').textContent = isFrozen ? `Frozen at ${formatClock(evalMs)}` : 'C(t) in IU';
     return;
   }
 
@@ -866,7 +906,10 @@ function renderDecayChart(caseObj, evalMs) {
 
   const ex = xScale(evalPt.tMs);
   const ey = yScale(evalPt.heparinIu);
-  $('chartSubtitle').textContent = `${Math.round((maxT - minT) / 60000)} min window`;
+  const windowMin = Math.round((maxT - minT) / 60000);
+  $('chartSubtitle').textContent = isFrozen
+    ? `Frozen at ${formatClock(evalMs)} · ${windowMin} min window`
+    : `${windowMin} min window`;
 
   container.innerHTML = `
     <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Heparin decay curve over time">
@@ -880,7 +923,7 @@ function renderDecayChart(caseObj, evalMs) {
       <path d="${areaPath}" fill="url(#decayArea)" />
       <path d="${linePath}" fill="none" stroke="#0b7a75" stroke-width="2.5" stroke-linejoin="round" />
       ${bolusDots}
-      <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="5.5" fill="#1d5fa7" stroke="#ffffff" stroke-width="2" />
+      <circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="5.5" fill="${isFrozen ? '#b91c1c' : '#1d5fa7'}" stroke="#ffffff" stroke-width="2" />
     </svg>
   `;
 }
@@ -1299,6 +1342,7 @@ function renderActTimerBanner(caseObj) {
 
   if (
     isDue &&
+    state.uiMode === 'edit' &&
     caseObj.timeMode === 'realtime' &&
     !state.dismissedActPromptDoseIds.has(pending.id) &&
     $('actPromptModal').classList.contains('hidden')
@@ -1554,21 +1598,77 @@ function renderCaseDetailLive(caseObj) {
     evalTimeMs: evalMs,
   });
 
+  const protStartMs = caseObj.protamineStartedAt ? Date.parse(caseObj.protamineStartedAt) : NaN;
+  const isProtFrozen = Number.isFinite(protStartMs);
+  let displayHeparinIu = calc.residualHeparinIu;
+  let displayProtamineMg = calc.protamineMg;
+  let displayRounded10Mg = calc.protamineRounded10Mg;
+  if (isProtFrozen) {
+    const hasSnap =
+      Number.isFinite(Number(caseObj.protamineSnapshotHeparinIu)) &&
+      Number.isFinite(Number(caseObj.protamineSnapshotMg));
+    if (hasSnap) {
+      displayHeparinIu = Number(caseObj.protamineSnapshotHeparinIu);
+      displayProtamineMg = Number(caseObj.protamineSnapshotMg);
+      displayRounded10Mg = Number.isFinite(Number(caseObj.protamineSnapshotRounded10Mg))
+        ? Number(caseObj.protamineSnapshotRounded10Mg)
+        : Math.ceil(displayProtamineMg / 10) * 10;
+    } else {
+      const frozenCalc = calculateProdose({
+        sex: caseObj.sex,
+        heightCm: caseObj.heightCm,
+        tbwKg: caseObj.tbwKg,
+        doses: caseObj.doses || [],
+        evalTimeMs: protStartMs,
+      });
+      displayHeparinIu = frozenCalc.residualHeparinIu;
+      displayProtamineMg = frozenCalc.protamineMg;
+      displayRounded10Mg = frozenCalc.protamineRounded10Mg;
+    }
+  }
+
+  $('heroHeparinCard').classList.toggle('hero-frozen', isProtFrozen);
+  $('heroProtamineCard').classList.toggle('hero-frozen', isProtFrozen);
+  $('mobileStickyBar').classList.toggle('sticky-frozen', isProtFrozen);
+
   $('liveClockDisplay').textContent = formatClock(Date.now());
   $('caseElapsedMeta').textContent = formatElapsed(caseObj.caseStartTime, evalMs);
   $('caseStartMeta').textContent = formatShortDateTime(caseObj.caseStartTime);
 
-  $('heroHeparinVal').textContent = formatNum(Math.round(calc.residualHeparinIu));
-  $('heroHeparinSub').textContent =
-    calc.steps.length > 0
+  const protTimeStr = isProtFrozen ? formatClock(protStartMs) : '';
+  $('heroHeparinVal').textContent = formatNum(Math.round(displayHeparinIu));
+  $('heroHeparinSub').textContent = isProtFrozen
+    ? `Frozen · Protamine started at ${protTimeStr}`
+    : calc.steps.length > 0
       ? `At ${formatClock(evalMs)} (${caseObj.timeMode === 'manual' ? 'Manual CPB End' : 'Live Clock'})`
       : 'Add a heparin dose to begin calculating';
 
-  $('heroProtamineVal').textContent = formatNum(calc.protamineMg, 1);
-  $('heroProtamineRounded').textContent = `${formatNum(calc.protamineRounded10Mg)} mg`;
-  $('mobileHeroHeparin').textContent = `${formatNum(Math.round(calc.residualHeparinIu))} IU`;
-  $('mobileHeroProtamine').textContent = `${formatNum(calc.protamineMg, 1)} mg`;
-  $('mobileHeroRounded').textContent = `(${formatNum(calc.protamineRounded10Mg)})`;
+  $('heroProtamineVal').textContent = formatNum(displayProtamineMg, 1);
+  $('heroProtamineSubPrefix').textContent = isProtFrozen
+    ? `Frozen · Protamine started at ${protTimeStr}`
+    : '1 mg per 100 IU remaining';
+  $('heroProtamineRounded').textContent = `${formatNum(displayRounded10Mg)} mg`;
+  $('mobileHeroHeparin').textContent = `${formatNum(Math.round(displayHeparinIu))} IU`;
+  $('mobileHeroProtamine').textContent = `${formatNum(displayProtamineMg, 1)} mg`;
+  $('mobileHeroRounded').textContent = isProtFrozen
+    ? `@ ${protTimeStr}`
+    : `(${formatNum(displayRounded10Mg)})`;
+
+  const baseAct = getCaseBaselineActSec(caseObj);
+  $('viewPreActVal').textContent = baseAct !== null ? `${baseAct} s` : 'Not recorded';
+  $('viewPreActVal').classList.toggle('muted', baseAct === null);
+
+  const viewStartBtn = $('viewStartProtamineBtn');
+  viewStartBtn.disabled = isProtFrozen;
+  viewStartBtn.classList.toggle('btn-protamine-frozen', isProtFrozen);
+  viewStartBtn.classList.toggle('btn-cobalt', !isProtFrozen);
+  viewStartBtn.textContent = isProtFrozen
+    ? `Protamine Started · ${protTimeStr}`
+    : 'Start Protamine';
+  $('viewResetProtamineBtn').classList.toggle('hidden', !isProtFrozen);
+  $('viewProtamineNote').textContent = isProtFrozen
+    ? `Frozen at ${formatShortDateTime(caseObj.protamineStartedAt)} by ${formatAuthor(caseObj.protamineStartedByName, caseObj.protamineStartedByRole)}`
+    : 'Tap when protamine starts to freeze values & sync across devices';
 
   $('statInitialIu').textContent = `${formatNum(Math.round(calc.initialHeparinIu))} IU`;
   $('statTotalIu').textContent = `${formatNum(Math.round(calc.totalHeparinIu))} IU`;
@@ -1594,7 +1694,7 @@ function renderCaseDetailLive(caseObj) {
     futureBanner.textContent = '';
   }
 
-  renderDecayChart(caseObj, evalMs);
+  renderDecayChart(caseObj, isProtFrozen ? protStartMs : evalMs, isProtFrozen);
   renderDoseTables(caseObj, calc);
   renderActTimerBanner(caseObj);
   renderProtamineSection(caseObj, calc, evalMs);
@@ -1612,6 +1712,10 @@ function renderCaseView() {
   $('lobbyView').classList.add('hidden');
   $('caseView').classList.remove('hidden');
   $('mobileStickyBar').classList.remove('hidden');
+
+  const isView = state.uiMode === 'view';
+  $('caseUiModeBadge').textContent = isView ? 'Viewing Mode' : 'Edit Mode';
+  $('caseUiModeBadge').className = `chip ui-mode-badge ${isView ? 'ui-mode-view' : 'ui-mode-edit'}`;
 
   $('casePumpTitle').textContent = `Pump #${c.pumpNumber}`;
   $('caseRemarkBadge').textContent = getRemark(c);
@@ -1984,6 +2088,7 @@ function bindEvents() {
     }
     $('loginPasswordInput').value = '';
     saveUser({ name, role, accessToken: EXPECTED_ACCESS_TOKEN });
+    setUiMode(role === 'Anaesthetist' ? 'view' : 'edit', { persist: true, rerender: false });
     render();
     await reloadData({ silent: true, useRefreshQuery: true });
     showToast(`Signed in as ${name} (${role})`);
@@ -1995,6 +2100,15 @@ function bindEvents() {
     $('loginPasswordInput').value = '';
     saveUser(null);
     render();
+  };
+
+  $('uiModeViewBtn').onclick = () => {
+    setUiMode('view');
+    showToast('Switched to Viewing Mode');
+  };
+  $('uiModeEditBtn').onclick = () => {
+    setUiMode('edit');
+    showToast('Switched to Edit Mode');
   };
 
   $('brandLink').onclick = () => {
@@ -2173,8 +2287,8 @@ function bindEvents() {
     showToast('Exported PDF summary');
   };
 
-  // Start Protamine & ACT Comparison
-  $('startProtamineBtn').onclick = async () => {
+  // Start Protamine & ACT Comparison (shared across Edit Mode & Viewing Mode)
+  async function handleStartProtamine() {
     const c = getCurrentCase();
     if (!c || !state.user) return;
     const evalMs = getEvalTimeMs(c);
@@ -2194,12 +2308,16 @@ function bindEvents() {
       protamineStartedByName: state.user.name,
       protamineStartedByRole: state.user.role,
     });
-    showToast(`Protamine started: ${formatNum(calc.protamineMg, 1)} mg (1:1)`);
-  };
-  $('resetProtamineBtn').onclick = async () => {
+    showToast(`Protamine started at ${formatClock(evalMs)}: ${formatNum(calc.protamineMg, 1)} mg (1:1)`);
+  }
+  async function handleResetProtamine() {
     await patchCurrentCase({ protamineStartedAt: null });
-    showToast('Protamine snapshot cleared');
-  };
+    showToast('Protamine snapshot cleared — live calculation resumed');
+  }
+  $('startProtamineBtn').onclick = handleStartProtamine;
+  $('resetProtamineBtn').onclick = handleResetProtamine;
+  $('viewStartProtamineBtn').onclick = handleStartProtamine;
+  $('viewResetProtamineBtn').onclick = handleResetProtamine;
   $('protamineActForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const c = getCurrentCase();

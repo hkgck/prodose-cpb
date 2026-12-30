@@ -22,8 +22,14 @@
   --orange-border: #fdba74;
   --orange-muted: #7c2d12;
   --red: #b91c1c;
+  --red-dark: #991b1b;
   --red-soft: #fdecec;
+  --red-soft-strong: #fad7d7;
   --red-border: #f1c4c4;
+  --bg-edit: #f7f4ec;
+  --bg-view: #e2ecf8;
+  --view-border: #b8d0ec;
+  --edit-border: #dfd6c3;
   --green: #15803d;
   --green-soft: #e9f7ef;
   --shadow-sm: 0 1px 2px rgba(15, 35, 51, 0.05);
@@ -2496,5 +2502,289 @@ input[type="number"].pump-seq-input {
     border-radius: 18px 18px 0 0;
     padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
     max-height: 88vh;
+  }
+}
+
+/* Edit Mode vs Viewing Mode Backgrounds & Topbar Theme */
+body.in-case-view.mode-edit {
+  background: var(--bg-edit);
+}
+
+body.in-case-view.mode-edit .topbar {
+  background: rgba(255, 252, 246, 0.95);
+  border-bottom: 2px solid var(--teal);
+}
+
+body.in-case-view.mode-view {
+  background: var(--bg-view);
+}
+
+body.in-case-view.mode-view .topbar {
+  background: rgba(226, 236, 248, 0.95);
+  border-bottom: 2px solid var(--cobalt);
+}
+
+body.in-case-view.mode-view .card {
+  border-color: var(--view-border);
+}
+
+/* Top-Right Mode Switch Pill */
+.mode-switch-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border-strong);
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.mode-switch-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.mode-switch-btn:hover {
+  color: var(--ink);
+}
+
+.mode-switch-btn.active-view {
+  background: var(--cobalt);
+  color: #ffffff;
+}
+
+.mode-switch-btn.active-edit {
+  background: var(--teal);
+  color: #ffffff;
+}
+
+.ui-mode-badge.ui-mode-view {
+  background: var(--cobalt-soft);
+  color: var(--cobalt-dark);
+  border: 1px solid var(--view-border);
+}
+
+.ui-mode-badge.ui-mode-edit {
+  background: var(--teal-soft);
+  color: var(--teal-dark);
+  border: 1px solid var(--edit-border);
+}
+
+/* Frozen Light-Red Hero Boxes & Mobile Sticky Bar */
+.hero-card.hero-heparin.hero-frozen,
+.hero-card.hero-protamine.hero-frozen {
+  background: var(--red-soft);
+  border-color: var(--red-border);
+  box-shadow: inset 4px 0 0 0 var(--red), var(--shadow-sm);
+}
+
+.hero-card.hero-frozen .hero-label {
+  color: var(--red-dark);
+}
+
+.hero-card.hero-frozen .hero-value {
+  color: var(--red);
+}
+
+.hero-card.hero-frozen .hero-sub,
+.hero-card.hero-frozen .hero-sub strong {
+  color: var(--red-dark);
+  font-weight: 600;
+}
+
+.mobile-sticky-bar.sticky-frozen {
+  background: rgba(253, 236, 236, 0.96);
+  border-top-color: var(--red-border);
+}
+
+.mobile-sticky-bar.sticky-frozen .mobile-sticky-label,
+.mobile-sticky-bar.sticky-frozen .mobile-sticky-round {
+  color: var(--red-dark);
+}
+
+.mobile-sticky-bar.sticky-frozen #mobileHeroHeparin,
+.mobile-sticky-bar.sticky-frozen #mobileHeroProtamine {
+  color: var(--red);
+}
+
+/* Viewing Mode Simplified Layout */
+.view-only {
+  display: none;
+}
+
+.view-pre-act-card {
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  box-shadow: inset 4px 0 0 0 var(--cobalt), var(--shadow-sm);
+}
+
+.view-pre-act-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.view-pre-act-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cobalt-dark);
+}
+
+.view-pre-act-val {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--cobalt-dark);
+  white-space: nowrap;
+}
+
+.view-pre-act-val.muted {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.view-protamine-bar {
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+}
+
+.view-protamine-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-protamine-frozen {
+  background: var(--red-soft);
+  border-color: var(--red-border);
+  color: var(--red-dark);
+  font-weight: 700;
+}
+
+.btn-protamine-frozen:disabled {
+  opacity: 1;
+  cursor: default;
+  background: var(--red-soft-strong);
+  border-color: var(--red-border);
+  color: var(--red-dark);
+}
+
+body.in-case-view.mode-view .view-only {
+  display: flex;
+}
+
+body.in-case-view.mode-view .edit-only,
+body.in-case-view.mode-view .hero-metrics,
+body.in-case-view.mode-view #patientParamsCard,
+body.in-case-view.mode-view #doseSectionCard,
+body.in-case-view.mode-view #protamineSectionCard,
+body.in-case-view.mode-view #eventsSectionCard,
+body.in-case-view.mode-view .trace-details,
+body.in-case-view.mode-view #realtimeStrip,
+body.in-case-view.mode-view #manualStrip {
+  display: none !important;
+}
+
+body.in-case-view.mode-view .hero-panel {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+body.in-case-view.mode-view .detail-grid {
+  grid-template-columns: 1fr;
+}
+
+@media (max-width: 640px) {
+  .in-case-view #sheetSyncBtn,
+  .in-case-view #switchUserBtn {
+    display: none !important;
+  }
+
+  .mode-switch-btn {
+    padding: 6px 10px;
+    min-height: 34px;
+    font-size: 12px;
+  }
+
+  body.in-case-view.mode-view .mobile-sticky-bar {
+    display: none !important;
+  }
+
+  body.in-case-view.mode-view .container {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+
+  body.in-case-view.mode-view .toast {
+    bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+
+  body.in-case-view.mode-view .case-header {
+    padding: 10px 12px;
+    gap: 8px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  body.in-case-view.mode-view .case-header-actions {
+    width: auto;
+    flex-shrink: 0;
+  }
+
+  .view-pre-act-card {
+    padding: 12px 14px;
+  }
+
+  .view-pre-act-val {
+    font-size: 24px;
+  }
+
+  .view-protamine-bar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px 14px;
+    gap: 8px;
+  }
+
+  .view-protamine-actions {
+    width: 100%;
+    display: flex;
+    gap: 8px;
+  }
+
+  .view-protamine-actions #viewStartProtamineBtn {
+    flex: 1 1 auto;
+    min-height: 48px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  body.in-case-view.mode-view .chart-box {
+    min-height: 185px;
+  }
+}
+
+@media (max-width: 350px) {
+  .hero-panel,
+  body.in-case-view.mode-view .hero-panel {
+    grid-template-columns: 1fr;
   }
 }
