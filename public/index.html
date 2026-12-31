@@ -407,11 +407,21 @@
             <label for="doseIuInput">Dose (IU)</label>
             <input id="doseIuInput" type="number" min="1" max="200000" step="1" inputmode="numeric" placeholder="5000" required />
           </div>
-          <div class="field">
-            <label for="doseTimeInput">Time Given</label>
-            <div class="time-input-row">
-              <input id="doseTimeInput" type="datetime-local" required />
-              <button id="doseTimeNowBtn" class="btn btn-secondary btn-sm" type="button" title="Set time to now">Now</button>
+          <div class="field field-dose-time">
+            <label for="doseTimeInput">Time Given (hh:mm)</label>
+            <div class="time-input-row dose-time-row">
+              <button id="doseDateBtn" class="btn btn-secondary btn-sm dose-date-btn" type="button" title="Select dose date (Today or Yesterday)">Today</button>
+              <input
+                id="doseTimeInput"
+                class="dose-time-text mono"
+                type="text"
+                maxlength="5"
+                placeholder="hh:mm"
+                autocomplete="off"
+                spellcheck="false"
+                required
+              />
+              <button id="doseTimeNowBtn" class="btn btn-secondary btn-sm" type="button" title="Set date and time to now">Now</button>
             </div>
           </div>
           <div class="field" id="dosePreActField">
@@ -808,6 +818,27 @@
         </div>
       </div>
       <div id="summaryPreviewWrap" class="summary-preview"></div>
+    </div>
+  </div>
+
+  <!-- Dose Date Selection Modal (Today / Yesterday) -->
+  <div id="doseDateModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="doseDateModalTitle">
+    <div class="modal-card">
+      <div class="card-header">
+        <h2 id="doseDateModalTitle">Select Dose Date</h2>
+        <button id="doseDateCloseBtn" class="btn btn-ghost btn-sm" type="button" aria-label="Close">&times;</button>
+      </div>
+      <p class="muted small">Choose whether this heparin dose was given today or yesterday.</p>
+      <div class="dose-date-choices">
+        <button id="doseDateTodayBtn" class="role-card dose-date-choice" type="button" aria-pressed="true">
+          <span class="role-title">Today</span>
+          <span id="doseDateTodaySub" class="role-desc mono"></span>
+        </button>
+        <button id="doseDateYesterdayBtn" class="role-card dose-date-choice" type="button" aria-pressed="false">
+          <span class="role-title">Yesterday</span>
+          <span id="doseDateYesterdaySub" class="role-desc mono"></span>
+        </button>
+      </div>
     </div>
   </div>
 

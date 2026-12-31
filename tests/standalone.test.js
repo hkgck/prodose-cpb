@@ -535,3 +535,49 @@ test('Bypass ON auto-logs a 5,000 IU pump prime heparin dose with the same times
   }
 });
 
+test('separated dose date (Today/Yesterday) and free-text hh:mm time input are wired in both apps', () => {
+  const standaloneHtml = readStandalone();
+  const publicHtml = fs.readFileSync(path.join(APP_DIR, 'public', 'index.html'), 'utf8');
+  for (const [label, html] of [['standalone', standaloneHtml], ['public/index.html', publicHtml]]) {
+    for (const tok of [
+      'id="doseDateBtn"',
+      'id="doseDateModal"',
+      'id="doseDateTodayBtn"',
+      'id="doseDateYesterdayBtn"',
+      'id="doseDateTodaySub"',
+      'id="doseDateYesterdaySub"',
+      'placeholder="hh:mm"',
+    ]) {
+      assert.ok(html.includes(tok), `Missing ${tok} in ${label}`);
+    }
+    const timeTag = html.match(/<input[^>]*id="doseTimeInput"[^>]*>/);
+    assert.ok(timeTag && timeTag[0].includes('type="text"'), `#doseTimeInput must be type="text" in ${label}`);
+    assert.equal(
+      timeTag[0].includes('inputmode="numeric"'),
+      false,
+      `#doseTimeInput must not set inputmode="numeric" (hides ':' on iOS) in ${label}`
+    );
+  }
+
+  const mainScript = extractMainScript(standaloneHtml);
+  const startMarker = '// --- Strict Iterative PRODOSE Engine (from src/prodose.js) ---';
+  const endMarker = '// --- Standalone Storage, Sync & Routing ---';
+  const engineCode = mainScript.slice(mainScript.indexOf(startMarker), mainScript.indexOf(endMarker));
+  const sandbox = {};
+  vm.createContext(sandbox);
+  vm.runInContext(
+    `${engineCode}
+    this.__dt = { formatLocalDateYmd, formatTimeHm, resolveDoseDateYmd, detectDoseDateChoice, parseDoseDateAndTime };`,
+    sandbox
+  );
+  const { resolveDoseDateYmd, detectDoseDateChoice, parseDoseDateAndTime } = sandbox.__dt;
+  const nowMs = new Date(2026, 11, 31, 14, 20, 0, 0).getTime();
+  assert.equal(resolveDoseDateYmd('today', nowMs), '2026-12-31');
+  assert.equal(resolveDoseDateYmd('yesterday', nowMs), '2026-12-30');
+  assert.equal(detectDoseDateChoice(new Date(2026, 11, 30, 23, 55, 0, 0).getTime(), nowMs), 'yesterday');
+  const parsed = parseDoseDateAndTime('yesterday', '0930', nowMs);
+  assert.equal(parsed.normalizedTime, '09:30');
+  assert.equal(parsed.dateYmd, '2026-12-30');
+  assert.equal(parseDoseDateAndTime('today', '25:00', nowMs), null);
+});
+

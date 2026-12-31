@@ -10,10 +10,15 @@ import {
   calculateEffectiveWeightKg,
   calculateProdose,
   decodeSheetCell,
+  detectDoseDateChoice,
   encodeSheetCell,
+  formatLocalDateYmd,
   formatPumpRemark,
+  formatTimeHm,
   getCaseBaselineActSec,
   getFiscalYearPrefix,
+  parseDoseDateAndTime,
+  resolveDoseDateYmd,
   shiftAlnum,
   validatePumpNumber,
 } from '../src/prodose.js';
@@ -290,4 +295,41 @@ test('supplemental dose, getCaseBaselineActSec, Markdown summary, and PDF 1.4 su
   assert.ok(pdfText.includes('startxref\n'));
   assert.ok(pdfText.trimEnd().endsWith('%%EOF'));
   assert.ok(pdfText.includes('Pump #2627-42'));
+});
+
+test('dose date/time helpers handle Today, Yesterday, older dates, and hh:mm formats', () => {
+  const now = new Date(2026, 11, 31, 14, 20, 0, 0).getTime();
+  assert.equal(formatLocalDateYmd(now), '2026-12-31');
+  assert.equal(formatTimeHm(now), '14:20');
+  assert.equal(resolveDoseDateYmd('today', now), '2026-12-31');
+  assert.equal(resolveDoseDateYmd('yesterday', now), '2026-12-30');
+  assert.equal(resolveDoseDateYmd('2026-12-25', now), '2026-12-25');
+
+  assert.equal(detectDoseDateChoice(new Date(2026, 11, 31, 8, 0).getTime(), now), 'today');
+  assert.equal(detectDoseDateChoice(new Date(2026, 11, 30, 23, 59).getTime(), now), 'yesterday');
+  assert.equal(detectDoseDateChoice(new Date(2026, 11, 20, 9, 15).getTime(), now), '2026-12-20');
+
+  const p1 = parseDoseDateAndTime('today', '09:30', now);
+  assert.equal(p1.dateYmd, '2026-12-31');
+  assert.equal(p1.normalizedTime, '09:30');
+  assert.equal(formatTimeHm(p1.iso), '09:30');
+
+  const p2 = parseDoseDateAndTime('today', '9:30', now);
+  assert.equal(p2.normalizedTime, '09:30');
+
+  const p3 = parseDoseDateAndTime('yesterday', '0930', now);
+  assert.equal(p3.dateYmd, '2026-12-30');
+  assert.equal(p3.normalizedTime, '09:30');
+  assert.equal(formatLocalDateYmd(p3.iso), '2026-12-30');
+
+  const p4 = parseDoseDateAndTime('today', '23:59', now);
+  assert.equal(p4.normalizedTime, '23:59');
+
+  const p5 = parseDoseDateAndTime('today', '00:00', now);
+  assert.equal(p5.normalizedTime, '00:00');
+
+  assert.equal(parseDoseDateAndTime('today', '25:00', now), null);
+  assert.equal(parseDoseDateAndTime('today', '12:60', now), null);
+  assert.equal(parseDoseDateAndTime('today', '', now), null);
+  assert.equal(parseDoseDateAndTime('today', 'abc', now), null);
 });

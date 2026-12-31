@@ -2831,6 +2831,76 @@ body.in-case-view.mode-view .detail-grid {
   }
 }
 
+/* Separated Dose Date (Today / Yesterday) & Free-Text hh:mm Time Input */
+.field-dose-time {
+  grid-column: span 2;
+}
+
+.dose-time-row {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+  width: 100%;
+}
+
+.dose-date-btn {
+  flex: 0 0 auto;
+  min-width: 82px;
+  padding-left: 10px;
+  padding-right: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dose-date-btn.dose-date-alt {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+  color: var(--amber);
+}
+
+input[type="text"].dose-time-text {
+  width: auto;
+  flex: 1 1 88px;
+  min-width: 84px;
+  text-align: center;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.dose-date-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.dose-date-choice {
+  min-height: 76px;
+}
+
+@media (max-width: 640px) {
+  .field-dose-time {
+    grid-column: auto;
+  }
+
+  .dose-date-btn {
+    min-width: 90px;
+    min-height: 44px;
+  }
+
+  input[type="text"].dose-time-text {
+    min-width: 88px;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .dose-time-row #doseTimeNowBtn {
+    min-height: 44px;
+  }
+}
+
   </style>
 </head>
 <body>
@@ -3226,11 +3296,21 @@ body.in-case-view.mode-view .detail-grid {
             <label for="doseIuInput">Dose (IU)</label>
             <input id="doseIuInput" type="number" min="1" max="200000" step="1" inputmode="numeric" placeholder="5000" required />
           </div>
-          <div class="field">
-            <label for="doseTimeInput">Time Given</label>
-            <div class="time-input-row">
-              <input id="doseTimeInput" type="datetime-local" required />
-              <button id="doseTimeNowBtn" class="btn btn-secondary btn-sm" type="button" title="Set time to now">Now</button>
+          <div class="field field-dose-time">
+            <label for="doseTimeInput">Time Given (hh:mm)</label>
+            <div class="time-input-row dose-time-row">
+              <button id="doseDateBtn" class="btn btn-secondary btn-sm dose-date-btn" type="button" title="Select dose date (Today or Yesterday)">Today</button>
+              <input
+                id="doseTimeInput"
+                class="dose-time-text mono"
+                type="text"
+                maxlength="5"
+                placeholder="hh:mm"
+                autocomplete="off"
+                spellcheck="false"
+                required
+              />
+              <button id="doseTimeNowBtn" class="btn btn-secondary btn-sm" type="button" title="Set date and time to now">Now</button>
             </div>
           </div>
           <div class="field" id="dosePreActField">
@@ -3635,6 +3715,27 @@ body.in-case-view.mode-view .detail-grid {
         </div>
       </div>
       <div id="summaryPreviewWrap" class="summary-preview"></div>
+    </div>
+  </div>
+
+  <!-- Dose Date Selection Modal (Today / Yesterday) -->
+  <div id="doseDateModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="doseDateModalTitle">
+    <div class="modal-card">
+      <div class="card-header">
+        <h2 id="doseDateModalTitle">Select Dose Date</h2>
+        <button id="doseDateCloseBtn" class="btn btn-ghost btn-sm" type="button" aria-label="Close">&times;</button>
+      </div>
+      <p class="muted small">Choose whether this heparin dose was given today or yesterday.</p>
+      <div class="dose-date-choices">
+        <button id="doseDateTodayBtn" class="role-card dose-date-choice" type="button" aria-pressed="true">
+          <span class="role-title">Today</span>
+          <span id="doseDateTodaySub" class="role-desc mono"></span>
+        </button>
+        <button id="doseDateYesterdayBtn" class="role-card dose-date-choice" type="button" aria-pressed="false">
+          <span class="role-title">Yesterday</span>
+          <span id="doseDateYesterdaySub" class="role-desc mono"></span>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -4617,6 +4718,84 @@ function doPost(e) {
         return Number.isFinite(ms) ? parsed.toISOString() : null;
       }
 
+      function formatLocalDateYmd(value) {
+        const ms = toMs(value);
+        if (!Number.isFinite(ms)) return '';
+        const d = new Date(ms);
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      }
+
+      function formatTimeHm(value) {
+        const ms = toMs(value);
+        if (!Number.isFinite(ms)) return '';
+        const d = new Date(ms);
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      }
+
+      function resolveDoseDateYmd(choice, nowMs = Date.now()) {
+        const baseMs = toMs(nowMs);
+        const d = new Date(Number.isFinite(baseMs) ? baseMs : Date.now());
+        const norm = String(choice || 'today').trim().toLowerCase();
+        if (norm === 'yesterday') {
+          const y = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+          return formatLocalDateYmd(y.getTime());
+        }
+        if (/^\d{4}-\d{2}-\d{2}$/.test(norm)) {
+          return norm;
+        }
+        return formatLocalDateYmd(d.getTime());
+      }
+
+      function detectDoseDateChoice(value, nowMs = Date.now()) {
+        const ymd = formatLocalDateYmd(value);
+        if (!ymd) return 'today';
+        if (ymd === resolveDoseDateYmd('today', nowMs)) return 'today';
+        if (ymd === resolveDoseDateYmd('yesterday', nowMs)) return 'yesterday';
+        return ymd;
+      }
+
+      function parseDoseDateAndTime(dateChoice, timeStr, nowMs = Date.now()) {
+        const raw = String(timeStr ?? '').trim();
+        if (!raw) return null;
+        let hh;
+        let mm;
+        const colonMatch = raw.match(/^(\d{1,2})[:.](\d{2})$/);
+        const compactMatch = raw.match(/^(\d{2})(\d{2})$/);
+        if (colonMatch) {
+          hh = Number(colonMatch[1]);
+          mm = Number(colonMatch[2]);
+        } else if (compactMatch) {
+          hh = Number(compactMatch[1]);
+          mm = Number(compactMatch[2]);
+        } else {
+          return null;
+        }
+        if (!Number.isInteger(hh) || !Number.isInteger(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59) {
+          return null;
+        }
+        const dateYmd = resolveDoseDateYmd(dateChoice, nowMs);
+        const parts = dateYmd.split('-').map(Number);
+        if (parts.length !== 3 || parts.some((n) => !Number.isInteger(n))) return null;
+        const [year, month, day] = parts;
+        const localDate = new Date(year, month - 1, day, hh, mm, 0, 0);
+        if (
+          localDate.getFullYear() !== year ||
+          localDate.getMonth() !== month - 1 ||
+          localDate.getDate() !== day ||
+          !Number.isFinite(localDate.getTime())
+        ) {
+          return null;
+        }
+        const pad = (n) => String(n).padStart(2, '0');
+        return {
+          iso: localDate.toISOString(),
+          normalizedTime: `${pad(hh)}:${pad(mm)}`,
+          dateYmd,
+        };
+      }
+
       function fmtSummaryDateTime(iso) {
         const ms = toMs(iso);
         if (!Number.isFinite(ms)) return '-';
@@ -5444,6 +5623,7 @@ function doPost(e) {
         currentCaseId: null,
         editingDoseId: null,
         editingEventId: null,
+        doseDateChoice: 'today',
         actPromptDoseId: null,
         dismissedActPromptDoseIds: new Set(),
         lastSelectedSyncUrl: DEFAULT_SCRIPT_URL,
@@ -5472,6 +5652,50 @@ function doPost(e) {
         if (rerender) {
           render();
         }
+      }
+
+      function renderDoseDateButton() {
+        const btn = $('doseDateBtn');
+        if (!btn) return;
+        const choice = state.doseDateChoice || 'today';
+        if (choice === 'today') {
+          btn.textContent = 'Today';
+          btn.classList.remove('dose-date-alt');
+          btn.title = `Today (${resolveDoseDateYmd('today')}) — tap to choose Today or Yesterday`;
+        } else if (choice === 'yesterday') {
+          btn.textContent = 'Yesterday';
+          btn.classList.add('dose-date-alt');
+          btn.title = `Yesterday (${resolveDoseDateYmd('yesterday')}) — tap to change`;
+        } else {
+          const shortDate = /^\d{4}-\d{2}-\d{2}$/.test(choice) ? choice.slice(5) : choice;
+          btn.textContent = shortDate;
+          btn.classList.add('dose-date-alt');
+          btn.title = `Date (${choice}) — tap to change to Today or Yesterday`;
+        }
+      }
+
+      function setDoseTimeFieldsFromTimestamp(ts) {
+        state.doseDateChoice = detectDoseDateChoice(ts);
+        renderDoseDateButton();
+        $('doseTimeInput').value = formatTimeHm(ts);
+      }
+
+      function openDoseDateModal() {
+        const todayYmd = resolveDoseDateYmd('today');
+        const yestYmd = resolveDoseDateYmd('yesterday');
+        $('doseDateTodaySub').textContent = todayYmd;
+        $('doseDateYesterdaySub').textContent = yestYmd;
+        const isToday = (state.doseDateChoice || 'today') === 'today';
+        const isYest = state.doseDateChoice === 'yesterday';
+        $('doseDateTodayBtn').classList.toggle('selected', isToday);
+        $('doseDateTodayBtn').setAttribute('aria-pressed', String(isToday));
+        $('doseDateYesterdayBtn').classList.toggle('selected', isYest);
+        $('doseDateYesterdayBtn').setAttribute('aria-pressed', String(isYest));
+        $('doseDateModal').classList.remove('hidden');
+      }
+
+      function closeDoseDateModal() {
+        $('doseDateModal').classList.add('hidden');
       }
 
       let autoRefreshTimer = null;
@@ -5875,6 +6099,7 @@ function doPost(e) {
         $('alertsModal').classList.add('hidden');
         $('actPromptModal').classList.add('hidden');
         $('summaryModal').classList.add('hidden');
+        $('doseDateModal').classList.add('hidden');
         if (window.location.hash) {
           window.location.hash = '';
         }
@@ -6182,9 +6407,11 @@ function doPost(e) {
           document.activeElement !== $('doseTimeInput') &&
           !$('doseTimeInput').value
         ) {
-          $('doseTimeInput').value = formatDateTimeLocal(
+          setDoseTimeFieldsFromTimestamp(
             c.timeMode === 'manual' ? c.caseStartTime : Date.now()
           );
+        } else {
+          renderDoseDateButton();
         }
       }
 
@@ -7335,9 +7562,13 @@ function doPost(e) {
           showToast('Enter a valid patient weight first.');
           return;
         }
+        const parsedManualDose =
+          c.timeMode === 'manual' && $('doseTimeInput').value
+            ? parseDoseDateAndTime(state.doseDateChoice, $('doseTimeInput').value)
+            : null;
         const timeIso =
           c.timeMode === 'manual' && $('doseTimeInput').value
-            ? parseDateTimeLocal($('doseTimeInput').value) || c.caseStartTime
+            ? (parsedManualDose ? parsedManualDose.iso : c.caseStartTime)
             : new Date().toISOString();
         await addDoseToCurrentCase({ doseType, doseIu, administeredAt: timeIso, note });
       }
@@ -7351,7 +7582,7 @@ function doPost(e) {
         $('doseTypeInput').value = dose.doseType;
         updateDoseFormActFields();
         $('doseIuInput').value = String(dose.doseIu);
-        $('doseTimeInput').value = formatDateTimeLocal(dose.administeredAt);
+        setDoseTimeFieldsFromTimestamp(dose.administeredAt);
         $('dosePreActInput').value = dose.preActSec ? String(Math.round(Number(dose.preActSec))) : '';
         $('dosePostActInput').value = dose.postActSec ? String(Math.round(Number(dose.postActSec))) : '';
         $('doseNoteInput').value = dose.note || '';
@@ -7369,7 +7600,7 @@ function doPost(e) {
         $('dosePreActInput').value = '';
         $('dosePostActInput').value = '';
         $('doseNoteInput').value = '';
-        $('doseTimeInput').value = formatDateTimeLocal(
+        setDoseTimeFieldsFromTimestamp(
           c && c.timeMode === 'manual' ? c.caseStartTime : Date.now()
         );
         $('doseSubmitBtn').textContent = 'Add Dose';
@@ -7615,8 +7846,29 @@ function doPost(e) {
           setTimeout(() => $('doseIuInput').focus(), 250);
         };
         $('doseTimeNowBtn').onclick = () => {
-          $('doseTimeInput').value = formatDateTimeLocal(Date.now());
+          setDoseTimeFieldsFromTimestamp(Date.now());
         };
+        $('doseDateBtn').onclick = openDoseDateModal;
+        $('doseDateCloseBtn').onclick = closeDoseDateModal;
+        $('doseDateModal').addEventListener('click', (e) => {
+          if (e.target === $('doseDateModal')) closeDoseDateModal();
+        });
+        $('doseDateTodayBtn').onclick = () => {
+          state.doseDateChoice = 'today';
+          renderDoseDateButton();
+          closeDoseDateModal();
+        };
+        $('doseDateYesterdayBtn').onclick = () => {
+          state.doseDateChoice = 'yesterday';
+          renderDoseDateButton();
+          closeDoseDateModal();
+        };
+        $('doseTimeInput').addEventListener('blur', () => {
+          const parsed = parseDoseDateAndTime(state.doseDateChoice, $('doseTimeInput').value);
+          if (parsed) {
+            $('doseTimeInput').value = parsed.normalizedTime;
+          }
+        });
         $('eventTimeClearBtn').onclick = () => {
           $('eventCustomTimeInput').value = '';
           showToast('Event buttons will stamp current time');
@@ -7738,7 +7990,7 @@ function doPost(e) {
 
         $('modeRealtimeBtn').onclick = () => {
           patchCurrentCase({ timeMode: 'realtime' });
-          $('doseTimeInput').value = formatDateTimeLocal(Date.now());
+          setDoseTimeFieldsFromTimestamp(Date.now());
         };
         $('modeManualBtn').onclick = () => {
           const c = getCurrentCase();
@@ -8010,7 +8262,8 @@ function doPost(e) {
           if (!c || !state.user) return;
           const doseIu = Number($('doseIuInput').value);
           const doseType = $('doseTypeInput').value;
-          const administeredAt = parseDateTimeLocal($('doseTimeInput').value);
+          const parsedTime = parseDoseDateAndTime(state.doseDateChoice, $('doseTimeInput').value);
+          const administeredAt = parsedTime ? parsedTime.iso : null;
           const note = $('doseNoteInput').value.trim();
           const preRaw = $('dosePreActInput').value.trim();
           const postRaw = $('dosePostActInput').value.trim();
@@ -8023,9 +8276,11 @@ function doPost(e) {
             return;
           }
           if (!administeredAt) {
-            showToast('Enter a valid administration date/time.');
+            showToast('Enter a valid time in hh:mm format (e.g. 09:30).');
+            $('doseTimeInput').focus();
             return;
           }
+          $('doseTimeInput').value = parsedTime.normalizedTime;
           if (preActSec !== null && (!Number.isFinite(preActSec) || preActSec < 1 || preActSec > 3000)) {
             showToast('Enter a valid Pre-Dose ACT (1–3000 s).');
             return;
