@@ -1091,7 +1091,7 @@ function formatEventDuration(totalMs) {
 }
 
 function eventTagClass(eventType) {
-  if (eventType === 'heparin_loading') return 'ev-tag-heparin';
+  if (eventType === 'heparin_loading' || eventType === 'rewarm') return 'ev-tag-heparin';
   if (String(eventType).endsWith('_on')) return 'ev-tag-on';
   return 'ev-tag-off';
 }
@@ -1108,6 +1108,11 @@ function renderEventTimersLive(caseObj, evalMs) {
   $('evHeparinLoadingTime').textContent =
     summary.heparinLoadingMs !== null
       ? formatShortDateTime(summary.heparinLoadingMs)
+      : 'Not recorded';
+
+  $('evRewarmTime').textContent =
+    summary.rewarmMs !== null
+      ? formatShortDateTime(summary.rewarmMs)
       : 'Not recorded';
 
   const mapping = [

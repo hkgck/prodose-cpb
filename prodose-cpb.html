@@ -1366,7 +1366,8 @@ select:focus {
   color: var(--orange-dark);
 }
 
-.event-btn #evHeparinLoadingTime {
+.event-btn #evHeparinLoadingTime,
+.event-btn #evRewarmTime {
   color: var(--orange-muted);
 }
 
@@ -3393,6 +3394,10 @@ body.in-case-view.mode-view .detail-grid {
             <button id="btnEvAcpOn" class="btn btn-secondary event-btn" type="button" data-event-type="acp_on">ACP ON</button>
             <button id="btnEvAcpOff" class="btn btn-secondary event-btn" type="button" data-event-type="acp_off">ACP OFF</button>
           </div>
+          <button id="btnEvRewarm" class="btn btn-secondary event-btn event-btn-full" type="button" data-event-type="rewarm">
+            <span>+ Rewarm</span>
+            <span id="evRewarmTime" class="mono small muted">Not recorded</span>
+          </button>
         </div>
 
         <div id="eventsLogWrap" class="events-log-wrap"></div>
@@ -4128,6 +4133,7 @@ function doPost(e) {
         'circ_arrest_off',
         'acp_on',
         'acp_off',
+        'rewarm',
       ];
 
       const EVENT_TYPE_LABELS = {
@@ -4140,6 +4146,7 @@ function doPost(e) {
         circ_arrest_off: 'Circulatory Arrest OFF',
         acp_on: 'ACP ON',
         acp_off: 'ACP OFF',
+        rewarm: 'Rewarm',
       };
 
       function calculateDuBoisBsaM2(heightCm, tbwKg) {
@@ -4172,6 +4179,7 @@ function doPost(e) {
           .map((item) => item.ev);
 
         let heparinLoadingMs = null;
+        let rewarmMs = null;
         const pairs = {
           bypass: { on: 'bypass_on', off: 'bypass_off' },
           crossClamp: { on: 'xclamp_on', off: 'xclamp_off' },
@@ -4195,6 +4203,10 @@ function doPost(e) {
             heparinLoadingMs = ms;
             continue;
           }
+          if (ev.eventType === 'rewarm') {
+            rewarmMs = ms;
+            continue;
+          }
           for (const [key, spec] of Object.entries(pairs)) {
             const tr = trackers[key];
             if (ev.eventType === spec.on) {
@@ -4215,7 +4227,7 @@ function doPost(e) {
           }
         }
 
-        const out = { sortedEvents, heparinLoadingMs };
+        const out = { sortedEvents, heparinLoadingMs, rewarmMs };
         for (const [key, tr] of Object.entries(trackers)) {
           let totalMs = tr.totalMs;
           if (tr.isActive && tr.activeStartMs !== null && Number.isFinite(evalMs)) {
@@ -6431,7 +6443,7 @@ function doPost(e) {
       }
 
       function eventTagClass(eventType) {
-        if (eventType === 'heparin_loading') return 'ev-tag-heparin';
+        if (eventType === 'heparin_loading' || eventType === 'rewarm') return 'ev-tag-heparin';
         if (String(eventType).endsWith('_on')) return 'ev-tag-on';
         return 'ev-tag-off';
       }
@@ -6448,6 +6460,11 @@ function doPost(e) {
         $('evHeparinLoadingTime').textContent =
           summary.heparinLoadingMs !== null
             ? formatShortDateTime(summary.heparinLoadingMs)
+            : 'Not recorded';
+
+        $('evRewarmTime').textContent =
+          summary.rewarmMs !== null
+            ? formatShortDateTime(summary.rewarmMs)
             : 'Not recorded';
 
         const mapping = [

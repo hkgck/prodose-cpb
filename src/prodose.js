@@ -20,6 +20,7 @@ export const VALID_EVENT_TYPES = [
   'circ_arrest_off',
   'acp_on',
   'acp_off',
+  'rewarm',
 ];
 
 export const EVENT_TYPE_LABELS = {
@@ -32,6 +33,7 @@ export const EVENT_TYPE_LABELS = {
   circ_arrest_off: 'Circulatory Arrest OFF',
   acp_on: 'ACP ON',
   acp_off: 'ACP OFF',
+  rewarm: 'Rewarm',
 };
 
 export function calculateDuBoisBsaM2(heightCm, tbwKg) {
@@ -64,6 +66,7 @@ export function calculateCaseEventDurations(events = [], evalTimeMs = Date.now()
     .map((item) => item.ev);
 
   let heparinLoadingMs = null;
+  let rewarmMs = null;
   const pairs = {
     bypass: { on: 'bypass_on', off: 'bypass_off' },
     crossClamp: { on: 'xclamp_on', off: 'xclamp_off' },
@@ -87,6 +90,10 @@ export function calculateCaseEventDurations(events = [], evalTimeMs = Date.now()
       heparinLoadingMs = ms;
       continue;
     }
+    if (ev.eventType === 'rewarm') {
+      rewarmMs = ms;
+      continue;
+    }
     for (const [key, spec] of Object.entries(pairs)) {
       const tr = trackers[key];
       if (ev.eventType === spec.on) {
@@ -107,7 +114,7 @@ export function calculateCaseEventDurations(events = [], evalTimeMs = Date.now()
     }
   }
 
-  const out = { sortedEvents, heparinLoadingMs };
+  const out = { sortedEvents, heparinLoadingMs, rewarmMs };
   for (const [key, tr] of Object.entries(trackers)) {
     let totalMs = tr.totalMs;
     if (tr.isActive && tr.activeStartMs !== null && Number.isFinite(evalMs)) {
