@@ -25,6 +25,7 @@ const CUSTOM_URLS_KEY = 'prodose_custom_sync_urls_v1';
 const LOGIN_KEY = 'prodose_local_login_v2';
 const ACK_ALERTS_KEY = 'prodose_ack_alerts_v1';
 const UI_MODE_KEY = 'prodose_ui_mode_v1';
+const BYPASS_ON_AUTO_PRIME_IU = 5000;
 
 function computeAccessToken(secret) {
   let h = 2166136261;
@@ -1860,7 +1861,7 @@ async function handleLoadSampleCase() {
 
 async function patchCurrentCase(updates) {
   const c = getCurrentCase();
-  if (!c) return;
+  if (!c) return false;
   try {
     const res = await apiFetch(`/api/cases/${encodeURIComponent(c.id)}`, {
       method: 'PATCH',
@@ -1868,10 +1869,12 @@ async function patchCurrentCase(updates) {
     });
     applyMutationResponse(res);
     render();
+    return true;
   } catch (err) {
     state.lastSyncError = err.message;
     updateSyncBadge();
     showToast(err.message);
+    return false;
   }
 }
 
@@ -2137,6 +2140,7 @@ function bindEvents() {
   };
   document.querySelectorAll('[data-event-type]').forEach((btn) => {
     btn.onclick = async () => {
+      if (btn.disabled) return;
       const c = getCurrentCase();
       if (!c || !state.user) return;
       const eventType = btn.getAttribute('data-event-type');
@@ -2147,23 +2151,52 @@ function bindEvents() {
         showToast('Enter a valid custom event date/time.');
         return;
       }
-      const id =
-        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-          ? crypto.randomUUID()
-          : `ev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-      const nextEvents = [
-        ...(c.events || []),
-        {
-          id,
-          eventType,
-          timestamp,
-          recordedByName: state.user.name,
-          recordedByRole: state.user.role,
-        },
-      ];
-      $('eventCustomTimeInput').value = '';
-      await patchCurrentCase({ events: nextEvents });
-      showToast(`Recorded ${EVENT_TYPE_LABELS[eventType] || eventType}`);
+      btn.disabled = true;
+      try {
+        const id =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `ev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+        const nextEvents = [
+          ...(c.events || []),
+          {
+            id,
+            eventType,
+            timestamp,
+            recordedByName: state.user.name,
+            recordedByRole: state.user.role,
+          },
+        ];
+        $('eventCustomTimeInput').value = '';
+        const ok = await patchCurrentCase({ events: nextEvents });
+        if (!ok) return;
+        if (eventType === 'bypass_on') {
+          try {
+            const doseRes = await apiFetch(`/api/cases/${encodeURIComponent(c.id)}/doses`, {
+              method: 'POST',
+              body: JSON.stringify({
+                doseType: 'prime',
+                doseIu: BYPASS_ON_AUTO_PRIME_IU,
+                administeredAt: timestamp,
+                note: 'Auto pump prime (Bypass ON)',
+                recordedByName: state.user.name,
+                recordedByRole: state.user.role,
+              }),
+            });
+            applyMutationResponse(doseRes);
+            render();
+            showToast(`Recorded Bypass ON & added ${formatNum(BYPASS_ON_AUTO_PRIME_IU)} IU Pump Prime`);
+          } catch (err) {
+            state.lastSyncError = err.message;
+            updateSyncBadge();
+            showToast(`Recorded Bypass ON, but failed to add 5,000 IU Pump Prime: ${err.message}`);
+          }
+        } else {
+          showToast(`Recorded ${EVENT_TYPE_LABELS[eventType] || eventType}`);
+        }
+      } finally {
+        btn.disabled = false;
+      }
     };
   });
 

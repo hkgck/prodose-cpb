@@ -504,3 +504,34 @@ test('frozen light-red protamine hero boxes and Viewing/Edit mode switch are wir
   }
 });
 
+test('Bypass ON auto-logs a 5,000 IU pump prime heparin dose with the same timestamp', () => {
+  const standaloneHtml = readStandalone();
+  const standaloneScript = extractMainScript(standaloneHtml);
+  const publicHtml = fs.readFileSync(path.join(APP_DIR, 'public', 'index.html'), 'utf8');
+  const publicScript = fs.readFileSync(path.join(APP_DIR, 'public', 'app.js'), 'utf8');
+
+  for (const [label, html] of [['standalone', standaloneHtml], ['public/index.html', publicHtml]]) {
+    assert.ok(
+      html.includes('id="btnEvBypassOn"') && html.includes('5,000 IU Pump Prime'),
+      `Expected Bypass ON tooltip mentioning 5,000 IU Pump Prime in ${label}`
+    );
+  }
+
+  for (const [label, script] of [['standalone', standaloneScript], ['public/app.js', publicScript]]) {
+    assert.ok(
+      script.includes('const BYPASS_ON_AUTO_PRIME_IU = 5000;'),
+      `Missing BYPASS_ON_AUTO_PRIME_IU constant in ${label}`
+    );
+    assert.ok(
+      script.includes("eventType === 'bypass_on'"),
+      `Missing bypass_on check in ${label}`
+    );
+    assert.ok(
+      script.includes("doseType: 'prime'") &&
+        script.includes('doseIu: BYPASS_ON_AUTO_PRIME_IU') &&
+        script.includes('administeredAt: timestamp'),
+      `Missing auto prime dose payload matching bypass_on timestamp in ${label}`
+    );
+  }
+});
+
