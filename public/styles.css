@@ -2789,3 +2789,73 @@ body.in-case-view.mode-view .detail-grid {
     grid-template-columns: 1fr;
   }
 }
+
+/* Separated Dose Date (Today / Yesterday) & Free-Text hh:mm Time Input */
+.field-dose-time {
+  grid-column: span 2;
+}
+
+.dose-time-row {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+  width: 100%;
+}
+
+.dose-date-btn {
+  flex: 0 0 auto;
+  min-width: 82px;
+  padding-left: 10px;
+  padding-right: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dose-date-btn.dose-date-alt {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+  color: var(--amber);
+}
+
+input[type="text"].dose-time-text {
+  width: auto;
+  flex: 1 1 88px;
+  min-width: 84px;
+  text-align: center;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.dose-date-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.dose-date-choice {
+  min-height: 76px;
+}
+
+@media (max-width: 640px) {
+  .field-dose-time {
+    grid-column: auto;
+  }
+
+  .dose-date-btn {
+    min-width: 90px;
+    min-height: 44px;
+  }
+
+  input[type="text"].dose-time-text {
+    min-width: 88px;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .dose-time-row #doseTimeNowBtn {
+    min-height: 44px;
+  }
+}

@@ -504,6 +504,84 @@ export function parseDateTimeLocal(value) {
   return Number.isFinite(ms) ? parsed.toISOString() : null;
 }
 
+export function formatLocalDateYmd(value) {
+  const ms = toMs(value);
+  if (!Number.isFinite(ms)) return '';
+  const d = new Date(ms);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+export function formatTimeHm(value) {
+  const ms = toMs(value);
+  if (!Number.isFinite(ms)) return '';
+  const d = new Date(ms);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export function resolveDoseDateYmd(choice, nowMs = Date.now()) {
+  const baseMs = toMs(nowMs);
+  const d = new Date(Number.isFinite(baseMs) ? baseMs : Date.now());
+  const norm = String(choice || 'today').trim().toLowerCase();
+  if (norm === 'yesterday') {
+    const y = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+    return formatLocalDateYmd(y.getTime());
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(norm)) {
+    return norm;
+  }
+  return formatLocalDateYmd(d.getTime());
+}
+
+export function detectDoseDateChoice(value, nowMs = Date.now()) {
+  const ymd = formatLocalDateYmd(value);
+  if (!ymd) return 'today';
+  if (ymd === resolveDoseDateYmd('today', nowMs)) return 'today';
+  if (ymd === resolveDoseDateYmd('yesterday', nowMs)) return 'yesterday';
+  return ymd;
+}
+
+export function parseDoseDateAndTime(dateChoice, timeStr, nowMs = Date.now()) {
+  const raw = String(timeStr ?? '').trim();
+  if (!raw) return null;
+  let hh;
+  let mm;
+  const colonMatch = raw.match(/^(\d{1,2})[:.](\d{2})$/);
+  const compactMatch = raw.match(/^(\d{2})(\d{2})$/);
+  if (colonMatch) {
+    hh = Number(colonMatch[1]);
+    mm = Number(colonMatch[2]);
+  } else if (compactMatch) {
+    hh = Number(compactMatch[1]);
+    mm = Number(compactMatch[2]);
+  } else {
+    return null;
+  }
+  if (!Number.isInteger(hh) || !Number.isInteger(mm) || hh < 0 || hh > 23 || mm < 0 || mm > 59) {
+    return null;
+  }
+  const dateYmd = resolveDoseDateYmd(dateChoice, nowMs);
+  const parts = dateYmd.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isInteger(n))) return null;
+  const [year, month, day] = parts;
+  const localDate = new Date(year, month - 1, day, hh, mm, 0, 0);
+  if (
+    localDate.getFullYear() !== year ||
+    localDate.getMonth() !== month - 1 ||
+    localDate.getDate() !== day ||
+    !Number.isFinite(localDate.getTime())
+  ) {
+    return null;
+  }
+  const pad = (n) => String(n).padStart(2, '0');
+  return {
+    iso: localDate.toISOString(),
+    normalizedTime: `${pad(hh)}:${pad(mm)}`,
+    dateYmd,
+  };
+}
+
 function fmtSummaryDateTime(iso) {
   const ms = toMs(iso);
   if (!Number.isFinite(ms)) return '-';
