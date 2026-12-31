@@ -3379,7 +3379,7 @@ body.in-case-view.mode-view .detail-grid {
             <span id="evHeparinLoadingTime" class="mono small muted">Not recorded</span>
           </button>
           <div class="event-pair-grid">
-            <button id="btnEvBypassOn" class="btn btn-secondary event-btn" type="button" data-event-type="bypass_on">Bypass ON</button>
+            <button id="btnEvBypassOn" class="btn btn-secondary event-btn" type="button" data-event-type="bypass_on" title="Records Bypass ON and automatically logs a 5,000 IU Pump Prime heparin dose at the same time">Bypass ON</button>
             <button id="btnEvBypassOff" class="btn btn-secondary event-btn" type="button" data-event-type="bypass_off">Bypass OFF</button>
           </div>
           <div class="event-pair-grid">
@@ -5068,6 +5068,7 @@ function doPost(e) {
       const LOGIN_KEY = 'prodose_standalone_login_v1';
       const ACK_ALERTS_KEY = 'prodose_ack_alerts_v1';
       const UI_MODE_KEY = 'prodose_ui_mode_v1';
+      const BYPASS_ON_AUTO_PRIME_IU = 5000;
 
       function computeAccessToken(secret) {
         let h = 2166136261;
@@ -7274,7 +7275,7 @@ function doPost(e) {
         }, 400);
       }
 
-      async function addDoseToCurrentCase({ doseType, doseIu, administeredAt, note, preActSec = null, postActSec = null, postActAt = null }) {
+      async function addDoseToCurrentCase({ doseType, doseIu, administeredAt, note, preActSec = null, postActSec = null, postActAt = null, silentToast = false }) {
         const c = getCurrentCase();
         if (!c || !state.user) return null;
         const nowIso = new Date().toISOString();
@@ -7314,11 +7315,13 @@ function doPost(e) {
           case: summary,
         });
         render();
-        showToast(
-          `Added ${formatNum(doseIu)} IU ${doseTypeLabel(doseType)}${
-            syncRes.synced ? ' & synced' : syncRes.error ? ' (local only)' : ''
-          }`
-        );
+        if (!silentToast) {
+          showToast(
+            `Added ${formatNum(doseIu)} IU ${doseTypeLabel(doseType)}${
+              syncRes.synced ? ' & synced' : syncRes.error ? ' (local only)' : ''
+            }`
+          );
+        }
         if ((doseType === 'initial' || doseType === 'supplemental') && dose.postActSec === null && c.timeMode === 'manual') {
           openActPromptModal(getCurrentCase() || updated, dose);
         }
@@ -7620,6 +7623,7 @@ function doPost(e) {
         };
         document.querySelectorAll('[data-event-type]').forEach((btn) => {
           btn.onclick = async () => {
+            if (btn.disabled) return;
             const c = getCurrentCase();
             if (!c || !state.user) return;
             const eventType = btn.getAttribute('data-event-type');
@@ -7630,19 +7634,35 @@ function doPost(e) {
               showToast('Enter a valid custom event date/time.');
               return;
             }
-            const nextEvents = [
-              ...(c.events || []),
-              {
-                id: createId(),
-                eventType,
-                timestamp,
-                recordedByName: state.user.name,
-                recordedByRole: state.user.role,
-              },
-            ];
-            $('eventCustomTimeInput').value = '';
-            await patchCurrentCase({ events: nextEvents });
-            showToast(`Recorded ${EVENT_TYPE_LABELS[eventType] || eventType}`);
+            btn.disabled = true;
+            try {
+              const nextEvents = [
+                ...(c.events || []),
+                {
+                  id: createId(),
+                  eventType,
+                  timestamp,
+                  recordedByName: state.user.name,
+                  recordedByRole: state.user.role,
+                },
+              ];
+              $('eventCustomTimeInput').value = '';
+              await patchCurrentCase({ events: nextEvents });
+              if (eventType === 'bypass_on') {
+                await addDoseToCurrentCase({
+                  doseType: 'prime',
+                  doseIu: BYPASS_ON_AUTO_PRIME_IU,
+                  administeredAt: timestamp,
+                  note: 'Auto pump prime (Bypass ON)',
+                  silentToast: true,
+                });
+                showToast(`Recorded Bypass ON & added ${formatNum(BYPASS_ON_AUTO_PRIME_IU)} IU Pump Prime`);
+              } else {
+                showToast(`Recorded ${EVENT_TYPE_LABELS[eventType] || eventType}`);
+              }
+            } finally {
+              btn.disabled = false;
+            }
           };
         });
 
