@@ -239,9 +239,15 @@ test('standalone HTML enforces app password gate, Du Bois BSA, and CPB key event
     'circ_arrest_off',
     'acp_on',
     'acp_off',
+    'rewarm',
   ];
   for (const t of expectedTypes) {
     assert.ok(html.includes(`data-event-type="${t}"`), `Missing button for event type ${t}`);
+  }
+  const publicHtml = fs.readFileSync(path.join(APP_DIR, 'public', 'index.html'), 'utf8');
+  for (const [name, src] of [['prodose-cpb.html', html], ['public/index.html', publicHtml]]) {
+    assert.ok(src.includes('id="btnEvRewarm"'), `Missing #btnEvRewarm in ${name}`);
+    assert.ok(src.includes('id="evRewarmTime"'), `Missing #evRewarmTime in ${name}`);
   }
 
   // Run extracted Du Bois BSA and event duration helpers in vm
@@ -271,6 +277,7 @@ test('standalone HTML enforces app password gate, Du Bois BSA, and CPB key event
       { id: '4', eventType: 'bypass_off', timestamp: new Date(t0 + 55 * 60000).toISOString() },
       { id: '5', eventType: 'circ_arrest_on', timestamp: new Date(t0 + 20 * 60000).toISOString() },
       { id: '6', eventType: 'acp_on', timestamp: new Date(t0 + 22 * 60000).toISOString() },
+      { id: '7', eventType: 'rewarm', timestamp: new Date(t0 + 45 * 60000).toISOString() },
     ],
     t0 + 30 * 60000
   );
@@ -280,6 +287,7 @@ test('standalone HTML enforces app password gate, Du Bois BSA, and CPB key event
   assert.equal(ev.circArrest.totalMin, 10);
   assert.equal(ev.acp.isActive, true);
   assert.equal(ev.acp.totalMin, 8);
+  assert.equal(ev.rewarmMs, t0 + 45 * 60000);
 });
 
 test('per-case event alerts modal and orange CPB key events theme are configured consistently', () => {

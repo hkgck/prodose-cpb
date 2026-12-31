@@ -191,12 +191,14 @@ test('calculateCaseEventDurations handles multi-run intervals, unsorted inputs, 
       { id: 'xc2-off', eventType: 'xclamp_off', timestamp: new Date(t0 + 90 * 60000).toISOString() },
       { id: 'ca-on', eventType: 'circ_arrest_on', timestamp: new Date(t0 + 80 * 60000).toISOString() },
       { id: 'acp-on', eventType: 'acp_on', timestamp: new Date(t0 + 82 * 60000).toISOString() },
+      { id: 'rw-1', eventType: 'rewarm', timestamp: new Date(t0 + 88 * 60000).toISOString() },
       { id: 'bad', eventType: 'unknown_event', timestamp: new Date(t0).toISOString() },
     ],
     t0 + 95 * 60000
   );
 
   assert.equal(res.heparinLoadingMs, t0);
+  assert.equal(res.rewarmMs, t0 + 88 * 60000);
   assert.equal(res.bypass.totalMin, 70); // 40 + 30
   assert.equal(res.bypass.completedRuns, 2);
   assert.equal(res.bypass.isActive, false);
@@ -206,7 +208,7 @@ test('calculateCaseEventDurations handles multi-run intervals, unsorted inputs, 
   assert.equal(res.circArrest.totalMin, 15); // 95 - 80
   assert.equal(res.acp.isActive, true);
   assert.equal(res.acp.totalMin, 13); // 95 - 82
-  assert.equal(res.sortedEvents.length, 11);
+  assert.equal(res.sortedEvents.length, 12);
 });
 
 test('supplemental dose, getCaseBaselineActSec, Markdown summary, and PDF 1.4 summary export work', () => {

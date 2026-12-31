@@ -1351,7 +1351,8 @@ select:focus {
   color: var(--orange-dark);
 }
 
-.event-btn #evHeparinLoadingTime {
+.event-btn #evHeparinLoadingTime,
+.event-btn #evRewarmTime {
   color: var(--orange-muted);
 }
 
